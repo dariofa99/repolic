@@ -1,0 +1,234 @@
+<section class="users-page">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow"><span></span> ADMINISTRACIÓN DEL REPOSITORIO</span>
+      <h1>Gestión de usuarios</h1>
+      <p>Administra las cuentas que pueden acceder al Repositorio de Creaciones.</p>
+    </div>
+    <button class="primary-button" type="button" (click)="openCreateForm()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Registrar usuario
+    </button>
+  </header>
+
+  @if (facade.errorMessage(); as errorMessage) {
+    <div class="notice notice--error" role="alert">
+      <span>{{ errorMessage }}</span>
+      <button type="button" (click)="facade.clearMessages()" aria-label="Cerrar mensaje">×</button>
+    </div>
+  }
+  @if (facade.successMessage(); as successMessage) {
+    <div class="notice notice--success" role="status">
+      <span>{{ successMessage }}</span>
+      <button type="button" (click)="facade.clearMessages()" aria-label="Cerrar mensaje">×</button>
+    </div>
+  }
+
+  <div class="overview">
+    <article class="overview-card overview-card--total">
+      <span class="overview-icon" aria-hidden="true">U</span>
+      <div><span>Cuentas encontradas</span><strong>{{ facade.total() }}</strong></div>
+      <small>con los filtros actuales</small>
+    </article>
+    <article class="overview-card overview-card--active">
+      <span class="overview-icon" aria-hidden="true">✓</span>
+      <div><span>Activas en esta página</span><strong>{{ facade.activeCount() }}</strong></div>
+      <small>de {{ facade.users().length }} cuentas</small>
+    </article>
+    <article class="overview-card overview-card--admin">
+      <span class="overview-icon" aria-hidden="true">◆</span>
+      <div><span>Tu perfil</span><strong>Administrador</strong></div>
+      <small>acceso autorizado</small>
+    </article>
+  </div>
+
+  <section class="users-panel" aria-labelledby="users-list-title">
+    <div class="panel-heading">
+      <div>
+        <h2 id="users-list-title">Directorio de cuentas</h2>
+        <p>Registra personas, actualiza sus datos o suspende temporalmente su acceso.</p>
+      </div>
+      <span class="result-count">{{ facade.total() }} {{ facade.total() === 1 ? 'cuenta' : 'cuentas' }}</span>
+    </div>
+
+    <form class="filters" (submit)="$event.preventDefault(); applyFilters()">
+      <label class="search-field">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+        <input type="search" aria-label="Buscar usuarios por nombre o correo" placeholder="Buscar nombre o correo..." [value]="searchTerm()" (input)="handleSearch($event)">
+      </label>
+      <label class="filter-select">
+        <span>Estado</span>
+        <select [value]="statusFilter()" (change)="handleStatusFilter($event)">
+          <option value="all">Todas las cuentas</option>
+          <option value="active">Activas</option>
+          <option value="inactive">Desactivadas</option>
+        </select>
+      </label>
+      <button type="submit" class="filter-button">Buscar</button>
+    </form>
+
+    @if (facade.isLoading()) {
+      <div class="empty-state" role="status">
+        <span class="loader" aria-hidden="true"></span>
+        <strong>Cargando usuarios</strong>
+        <p>Estamos consultando las cuentas del repositorio.</p>
+      </div>
+    } @else if (facade.users().length === 0) {
+      <div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">⌕</span>
+        <strong>{{ searchTerm() || statusFilter() !== 'all' ? 'No encontramos cuentas' : 'Aún no hay usuarios' }}</strong>
+        <p>{{ searchTerm() || statusFilter() !== 'all' ? 'Prueba con otros filtros o consulta todas las cuentas.' : 'Registra la primera cuenta para habilitar el acceso al repositorio.' }}</p>
+        @if (searchTerm() || statusFilter() !== 'all') {
+          <button class="text-button" type="button" (click)="clearFilters()">Limpiar filtros</button>
+        } @else {
+          <button class="text-button" type="button" (click)="openCreateForm()">Registrar usuario</button>
+        }
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Usuario</th>
+              <th scope="col">Rol</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Miembro desde</th>
+              <th scope="col" class="actions-heading">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of facade.users(); track user.id) {
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <span class="avatar" [class.avatar--admin]="user.is_admin" aria-hidden="true">{{ initials(user.name) }}</span>
+                    <span class="user-identity"><strong>{{ user.name }}</strong><small>{{ user.email }}</small></span>
+                  </div>
+                </td>
+                <td><span class="role-pill" [class.role-pill--admin]="user.is_admin">{{ user.is_admin ? 'Administrador' : 'Usuario' }}</span></td>
+                <td><span class="status-pill" [class.status-pill--inactive]="!user.is_active">{{ user.is_active ? 'Activa' : 'Desactivada' }}</span></td>
+                <td>{{ memberSince(user.created_at) }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="row-action" (click)="openEditForm(user)">Editar</button>
+                    @if (canChangeStatus(user)) {
+                      <button
+                        type="button"
+                        class="row-action row-action--status"
+                        [attr.aria-label]="user.is_active ? 'Desactivar ' + user.name : 'Activar ' + user.name"
+                        (click)="requestStatusChange(user)">
+                        {{ user.is_active ? 'Desactivar' : 'Activar' }}
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="pagination">
+        <span>Página {{ facade.currentPage() }} de {{ facade.lastPage() }}</span>
+        <div>
+          <button type="button" [disabled]="facade.currentPage() <= 1" (click)="changePage(facade.currentPage() - 1)">Anterior</button>
+          <button type="button" [disabled]="facade.currentPage() >= facade.lastPage()" (click)="changePage(facade.currentPage() + 1)">Siguiente</button>
+        </div>
+      </footer>
+    }
+  </section>
+</section>
+
+@if (editorOpen()) {
+  <div class="modal-backdrop" (click)="closeEditor()">
+    <section
+      class="editor-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="editor-title"
+      tabindex="-1"
+      (click)="$event.stopPropagation()"
+      (keydown.escape)="closeEditor()">
+      <div class="editor-heading">
+        <div>
+          <span class="eyebrow"><span></span> CUENTAS DEL REPOSITORIO</span>
+          <h2 id="editor-title">{{ editingUser() ? 'Editar usuario' : 'Registrar usuario' }}</h2>
+          <p>{{ editingUser() ? 'Actualiza los datos de la cuenta seleccionada.' : 'Crea una cuenta con acceso estándar al repositorio.' }}</p>
+        </div>
+        <button type="button" class="close-button" aria-label="Cerrar formulario" (click)="closeEditor()">×</button>
+      </div>
+
+      @if (formError(); as error) {
+        <div class="notice notice--error" role="alert">{{ error }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="saveUser()" novalidate>
+        <label class="form-field">
+          <span>Nombre completo <b>*</b></span>
+          <input formControlName="name" autocomplete="name" maxlength="255" placeholder="Nombre y apellidos">
+          @if (form.controls.name.hasError('required') && form.controls.name.touched) {
+            <small class="field-error">Escribe el nombre de la persona.</small>
+          }
+        </label>
+        <label class="form-field">
+          <span>Correo electrónico <b>*</b></span>
+          <input formControlName="email" type="email" autocomplete="email" maxlength="255" placeholder="persona@udenar.edu.co">
+          @if (form.controls.email.hasError('required') && form.controls.email.touched) {
+            <small class="field-error">Escribe el correo electrónico.</small>
+          } @else if (form.controls.email.hasError('email') && form.controls.email.touched) {
+            <small class="field-error">Ingresa un correo electrónico válido.</small>
+          }
+        </label>
+        @if (!editingUser()) {
+          <div class="password-fields">
+            <label class="form-field">
+              <span>Contraseña inicial <b>*</b></span>
+              <input formControlName="password" type="password" autocomplete="new-password">
+              @if (form.controls.password.hasError('required') && form.controls.password.touched) {
+                <small class="field-error">Escribe una contraseña inicial.</small>
+              } @else if (form.controls.password.hasError('minlength') && form.controls.password.touched) {
+                <small class="field-error">Debe tener al menos 8 caracteres.</small>
+              }
+            </label>
+            <label class="form-field">
+              <span>Confirmar contraseña <b>*</b></span>
+              <input formControlName="password_confirmation" type="password" autocomplete="new-password">
+              @if (form.controls.password_confirmation.hasError('required') && form.controls.password_confirmation.touched) {
+                <small class="field-error">Confirma la contraseña.</small>
+              } @else if (form.controls.password_confirmation.touched && form.hasError('passwordMismatch')) {
+                <small class="field-error">Las contraseñas no coinciden.</small>
+              }
+            </label>
+          </div>
+          <p class="form-hint">Comparte la contraseña inicial de forma segura. Esta cuenta tendrá permisos de usuario estándar.</p>
+        }
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="closeEditor()">Cancelar</button>
+          <button type="submit" class="primary-button" [disabled]="facade.isSaving()">
+            {{ facade.isSaving() ? 'Guardando...' : editingUser() ? 'Guardar cambios' : 'Crear cuenta' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
+@if (pendingStatusChange(); as user) {
+  <div class="modal-backdrop" (click)="pendingStatusChange.set(null)">
+    <section
+      class="confirm-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="status-dialog-title"
+      (click)="$event.stopPropagation()">
+      <span class="confirm-icon" [class.confirm-icon--enable]="!user.is_active" aria-hidden="true">{{ user.is_active ? '!' : '✓' }}</span>
+      <h2 id="status-dialog-title">{{ user.is_active ? '¿Desactivar esta cuenta?' : '¿Reactivar esta cuenta?' }}</h2>
+      <p>{{ user.name }} {{ user.is_active ? 'perderá el acceso al panel y sus sesiones se cerrarán.' : 'podrá volver a iniciar sesión en el repositorio.' }}</p>
+      <div class="form-actions">
+        <button type="button" class="secondary-button" (click)="pendingStatusChange.set(null)">Cancelar</button>
+        <button type="button" class="primary-button" [class.primary-button--danger]="user.is_active" [disabled]="facade.isSaving()" (click)="confirmStatusChange()">
+          {{ facade.isSaving() ? 'Actualizando...' : user.is_active ? 'Desactivar cuenta' : 'Reactivar cuenta' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}

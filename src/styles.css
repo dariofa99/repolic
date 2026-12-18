@@ -1,1 +1,427 @@
-/* You can add global styles to this file, and also import other style files */
+@import '@angular/material/prebuilt-themes/azure-blue.css';
+
+:root {
+  color-scheme: light;
+  font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --mat-sys-primary: #0d47a1;
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-surface: #ffffff;
+  --mat-sys-on-surface: #17345c;
+  --mat-sys-outline: #d8e3f3;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100dvh;
+  background: #ffffff;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.mdc-text-field,
+.mdc-text-field__input,
+.mdc-floating-label,
+.mdc-button,
+.mdc-button__label {
+  font-family: inherit;
+}
+
+::selection {
+  color: #ffffff;
+  background: #0d47a1;
+}
+
+button[mat-stroked-button] {
+  --mdc-outlined-button-label-text-color: #fff;
+  --mdc-outlined-button-outline-color: rgb(255 255 255 / 58%);
+}
+
+.auth-field .mdc-text-field--outlined {
+  border-radius: 10px;
+  background: rgb(255 255 255 / 70%);
+}
+
+.auth-field .mdc-notched-outline__leading,
+.auth-field .mdc-notched-outline__notch,
+.auth-field .mdc-notched-outline__trailing {
+  border-color: #d8e3f3;
+}
+
+.auth-field .mdc-text-field--outlined:hover .mdc-notched-outline__leading,
+.auth-field .mdc-text-field--outlined:hover .mdc-notched-outline__notch,
+.auth-field .mdc-text-field--outlined:hover .mdc-notched-outline__trailing {
+  border-color: #82a7dc;
+}
+
+.auth-field .mdc-text-field--focused .mdc-notched-outline__leading,
+.auth-field .mdc-text-field--focused .mdc-notched-outline__notch,
+.auth-field .mdc-text-field--focused .mdc-notched-outline__trailing {
+  border-color: #0d47a1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   Shared UI Elements (Buttons, Loaders, Dialogs, Notices, Form Controls)
+   ========================================================================== */
+
+button,
+.text-button,
+.row-action,
+.retry-button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.primary-button,
+.secondary-button,
+.danger-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary-button {
+  color: #fff;
+  background: #0d47a1;
+}
+
+.primary-button:disabled,
+.secondary-button:disabled,
+.danger-button:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
+.primary-button svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+
+.secondary-button {
+  border-color: #e0e6ef;
+  color: #61718a;
+  background: #fff;
+}
+
+.danger-button {
+  color: #fff;
+  background: #a93632;
+}
+
+.retry-button,
+.text-button {
+  padding: 0;
+  border: 0;
+  color: #0d47a1;
+  background: transparent;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.text-button {
+  padding: 6px 8px;
+}
+
+/* Notices / Alerts */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.notice > span:first-child {
+  flex: 1;
+}
+
+.notice__close {
+  flex: 0 0 auto;
+  padding: 0 3px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.notice--error {
+  border-color: #f0d5d2;
+  color: #a33d36;
+  background: #fff7f6;
+}
+
+.notice--success {
+  border-color: #ccead9;
+  color: #21704d;
+  background: #f3fbf6;
+}
+
+/* Loaders & Spinners */
+.loader,
+.button-loader {
+  width: 21px;
+  height: 21px;
+  border: 2px solid #dce7f7;
+  border-top-color: #0d47a1;
+  border-radius: 50%;
+  animation: spin .75s linear infinite;
+}
+
+.loader {
+  margin-bottom: 14px;
+}
+
+.button-loader {
+  width: 14px;
+  height: 14px;
+  border-color: rgb(255 255 255 / 38%);
+  border-top-color: #fff;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Shared Modal & Confirm Dialog */
+.modal-backdrop {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 22px;
+  background: rgb(14 31 57 / 43%);
+}
+
+.editor-dialog,
+.attachments-dialog,
+.confirm-dialog {
+  width: min(100%, 650px);
+  max-height: min(100%, 850px);
+  overflow-y: auto;
+  padding: 25px;
+  border: 1px solid rgb(255 255 255 / 68%);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 80px rgb(13 37 72 / 25%);
+}
+
+.editor-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.editor-heading h2 {
+  margin: 9px 0 5px;
+  color: #18345c;
+  font: 500 25px Georgia, "Times New Roman", serif;
+}
+
+.editor-heading p {
+  margin: 0;
+  color: #7c899c;
+  line-height: 1.6;
+}
+
+.confirm-dialog {
+  width: min(100%, 420px);
+  padding: 27px;
+}
+
+.confirm-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 12px;
+  color: #aa453f;
+  background: #fff0ef;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.confirm-dialog h2 {
+  margin-top: 14px;
+  color: #18345c;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.confirm-dialog p strong {
+  color: #455975;
+}
+
+.confirm-dialog .editor-actions {
+  margin-top: 18px;
+}
+
+.close-button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  color: #74839a;
+  background: #f4f6f9;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+/* Shared Form Field Controls */
+.form-field {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.form-field--wide,
+.form-section-label,
+.editor-actions {
+  grid-column: 1 / -1;
+}
+
+.form-field > span {
+  font-weight: 650;
+}
+
+.form-field b {
+  color: #b23a3a;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  min-height: 39px;
+  padding: 9px 10px;
+  border: 1px solid #dfe6ef;
+  border-radius: 8px;
+  outline: 0;
+  color: #364b68;
+  background: #fff;
+  font-size: 10px;
+}
+
+.form-field textarea {
+  min-height: 68px;
+  resize: vertical;
+}
+
+.form-field input::placeholder,
+.form-field textarea::placeholder {
+  color: #aab3c0;
+}
+
+.field-hint {
+  color: #8592a5;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.field-error,
+.dialog-error {
+  color: #ad413a;
+  line-height: 1.5;
+}
+
+.form-section-label {
+  padding-top: 7px;
+  border-top: 1px solid #edf0f5;
+  color: #6c7e98;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+}
+
+.editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 4px;
+  padding-top: 15px;
+  border-top: 1px solid #edf0f5;
+}
+
+.editor-actions .primary-button {
+  min-width: 130px;
+}
+
+@media (max-width: 640px) {
+  .editor-dialog,
+  .attachments-dialog,
+  .confirm-dialog {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 440px) {
+  .form-field--wide,
+  .form-section-label,
+  .editor-actions {
+    grid-column: 1;
+  }
+
+  .editor-actions {
+    flex-wrap: wrap;
+  }
+
+  .editor-actions button {
+    flex: 1;
+  }
+}
+

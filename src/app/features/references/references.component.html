@@ -1,0 +1,222 @@
+<section class="references-page">
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow"><span></span> CONFIGURACIÓN DEL REPOSITORIO</div>
+      <h1>Gestión de referencias</h1>
+      <p>Administra los catálogos que organizan productos, autorías y valoraciones de derechos de autor.</p>
+    </div>
+    <button class="primary-button" type="button" (click)="openCreateForm()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Nueva referencia
+    </button>
+  </div>
+
+  @if (facade.errorMessage(); as errorMessage) {
+    <div class="notice notice--error" role="alert">
+      <span>{{ errorMessage }}</span>
+      <button type="button" (click)="facade.clearMessages()" aria-label="Cerrar mensaje">×</button>
+    </div>
+  }
+  @if (facade.successMessage(); as successMessage) {
+    <div class="notice notice--success" role="status">
+      <span>{{ successMessage }}</span>
+      <button type="button" (click)="facade.clearMessages()" aria-label="Cerrar mensaje">×</button>
+    </div>
+  }
+
+  <div class="metrics" aria-label="Resumen de referencias">
+    <article class="metric-card">
+      <span class="metric-card__icon metric-card__icon--blue" aria-hidden="true">#</span>
+      <div><span>Total de referencias</span><strong>{{ facade.references().length }}</strong></div>
+      <small>en el repositorio</small>
+    </article>
+    <article class="metric-card">
+      <span class="metric-card__icon metric-card__icon--green" aria-hidden="true">✓</span>
+      <div><span>Activas</span><strong>{{ facade.activeCount() }}</strong></div>
+      <small>disponibles para usar</small>
+    </article>
+    <article class="metric-card">
+      <span class="metric-card__icon metric-card__icon--violet" aria-hidden="true">▦</span>
+      <div><span>Catálogos</span><strong>{{ facade.catalogCount() }}</strong></div>
+      <small>tipos de referencia</small>
+    </article>
+  </div>
+
+  <section class="catalog-panel" aria-labelledby="catalog-list-title">
+    <div class="catalog-panel__heading">
+      <div>
+        <h2 id="catalog-list-title">Catálogo de referencias</h2>
+        <p>Busca, edita o desactiva opciones sin borrar los registros históricos.</p>
+      </div>
+      <span class="result-count">{{ filteredReferences().length }} {{ filteredReferences().length === 1 ? 'resultado' : 'resultados' }}</span>
+    </div>
+
+    <div class="filters">
+      <label class="search-field">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+        <input type="search" aria-label="Buscar por nombre, código o categoría" placeholder="Buscar por nombre o código..." [value]="searchTerm()" (input)="handleSearch($event)">
+      </label>
+      <label class="filter-select">
+        <span>Catálogo</span>
+        <select [value]="catalogFilter()" (change)="handleCatalogFilter($event)">
+          <option value="all">Todos los catálogos</option>
+          @for (catalog of catalogs; track catalog.value) {
+            <option [value]="catalog.value">{{ catalog.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="filter-select filter-select--status">
+        <span>Estado</span>
+        <select [value]="statusFilter()" (change)="handleStatusFilter($event)">
+          <option value="all">Todos</option>
+          <option value="active">Activas</option>
+          <option value="inactive">Inactivas</option>
+        </select>
+      </label>
+    </div>
+
+    @if (facade.isLoading()) {
+      <div class="empty-state" role="status">
+        <span class="loader" aria-hidden="true"></span>
+        <strong>Cargando referencias</strong>
+        <p>Estamos consultando los catálogos del repositorio.</p>
+      </div>
+    } @else if (facade.references().length === 0) {
+      <div class="empty-state">
+        <span class="empty-state__icon" aria-hidden="true">#</span>
+        <strong>Aún no hay referencias</strong>
+        <p>Crea la primera opción para empezar a organizar el repositorio.</p>
+        <button class="text-button" type="button" (click)="openCreateForm()">Crear referencia</button>
+      </div>
+    } @else if (filteredReferences().length === 0) {
+      <div class="empty-state">
+        <span class="empty-state__icon" aria-hidden="true">⌕</span>
+        <strong>No encontramos resultados</strong>
+        <p>Prueba con otro término o limpia los filtros aplicados.</p>
+        <button class="text-button" type="button" (click)="clearFilters()">Limpiar filtros</button>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Nombre / código</th>
+              <th scope="col">Catálogo</th>
+              <th scope="col">Color</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="actions-heading">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (reference of filteredReferences(); track reference.id) {
+              <tr>
+                <td>
+                  <div class="reference-name">
+                    <strong>{{ reference.ref_name }}</strong>
+                    <code>{{ reference.ref_value }}</code>
+                  </div>
+                </td>
+                <td><span class="catalog-tag">{{ catalogLabel(reference.ref_table) }}</span></td>
+                <td>
+                  @if (reference.color) {
+                    <span class="color-value"><i [style.backgroundColor]="reference.color"></i>{{ reference.color }}</span>
+                  } @else {
+                    <span class="no-color">Sin color</span>
+                  }
+                </td>
+                <td><span class="status-pill" [class.status-pill--inactive]="!reference.is_active">{{ reference.is_active ? 'Activa' : 'Inactiva' }}</span></td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="row-action" (click)="openEditForm(reference)">Editar</button>
+                    <button
+                      type="button"
+                      class="row-action row-action--status"
+                      [attr.aria-label]="reference.is_active ? 'Desactivar ' + reference.ref_name : 'Activar ' + reference.ref_name"
+                      [disabled]="facade.isSaving()"
+                      (click)="toggleActive(reference)">
+                      {{ reference.is_active ? 'Desactivar' : 'Activar' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if (editorOpen()) {
+  <div class="modal-backdrop" (click)="closeEditor()">
+    <section
+      class="editor-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="editor-title"
+      tabindex="-1"
+      (click)="$event.stopPropagation()"
+      (keydown.escape)="closeEditor()">
+      <div class="editor-heading">
+        <div>
+          <span class="eyebrow"><span></span> CATÁLOGOS</span>
+          <h2 id="editor-title">{{ editingReference() ? 'Editar referencia' : 'Nueva referencia' }}</h2>
+          <p>Completa los datos de la opción del catálogo.</p>
+        </div>
+        <button type="button" class="close-button" aria-label="Cerrar formulario" (click)="closeEditor()">×</button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="saveReference()" novalidate>
+        <label class="form-field">
+          <span>Nombre visible <b>*</b></span>
+          <input formControlName="ref_name" placeholder="Ej. Recurso educativo digital" maxlength="150" autofocus>
+          @if (form.controls.ref_name.hasError('required') && form.controls.ref_name.touched) {
+            <small class="field-error">Escribe el nombre que verán las personas.</small>
+          }
+        </label>
+        <label class="form-field">
+          <span>Código único <b>*</b></span>
+          <input formControlName="ref_value" placeholder="Ej. digital_resource" maxlength="100">
+          @if (form.controls.ref_value.hasError('required') && form.controls.ref_value.touched) {
+            <small class="field-error">Escribe un código para esta opción.</small>
+          }
+        </label>
+        <label class="form-field">
+          <span>Catálogo <b>*</b></span>
+          <select formControlName="ref_table" (change)="syncCategoryWithCatalog($event)">
+            @for (catalog of catalogs; track catalog.value) {
+              <option [value]="catalog.value">{{ catalog.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="form-field">
+          <span>Categoría</span>
+          <input formControlName="category" placeholder="Ej. product_types" maxlength="100">
+        </label>
+        <label class="form-field">
+          <span>Color (opcional)</span>
+          <input formControlName="color" placeholder="#2563EB" maxlength="20">
+          @if (form.controls.color.hasError('pattern') && form.controls.color.touched) {
+            <small class="field-error">Usa un color hexadecimal, por ejemplo #2563EB.</small>
+          }
+        </label>
+        <label class="active-option">
+          <input type="checkbox" formControlName="is_active">
+          <span><strong>Referencia activa</strong><small>Las referencias inactivas se conservan, pero dejan de ofrecerse en formularios.</small></span>
+        </label>
+
+        <div class="editor-actions">
+          <button type="button" class="secondary-button" [disabled]="facade.isSaving()" (click)="closeEditor()">Cancelar</button>
+          <button type="submit" class="primary-button" [disabled]="facade.isSaving()">
+            @if (facade.isSaving()) {
+              <span class="button-loader" aria-hidden="true"></span>
+              Guardando...
+            } @else {
+              {{ editingReference() ? 'Guardar cambios' : 'Crear referencia' }}
+            }
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}

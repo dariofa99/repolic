@@ -1,0 +1,140 @@
+<section class="profile-page">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow"><span></span> CUENTA PERSONAL</span>
+      <h1>Mi perfil</h1>
+      <p>Administra tu información y mantén segura tu cuenta del repositorio.</p>
+    </div>
+  </header>
+
+  @if (auth.user(); as user) {
+    <section class="profile-summary" aria-label="Resumen de la cuenta">
+      <span class="profile-avatar" aria-hidden="true">{{ initials(user.name) }}</span>
+      <div class="profile-summary__identity">
+        <span class="summary-label">PERFIL DEL INVESTIGADOR</span>
+        <h2>{{ user.name }}</h2>
+        <p>{{ user.email }}</p>
+      </div>
+      <div class="profile-summary__details">
+        <span class="account-status" [class.account-status--verified]="user.email_verified_at">
+          <i aria-hidden="true"></i>
+          {{ user.email_verified_at ? 'Correo verificado' : 'Correo no verificado' }}
+        </span>
+        <span class="member-since">Miembro desde {{ memberSince(user.created_at) }}</span>
+      </div>
+    </section>
+
+    <div class="profile-grid">
+      <section class="profile-card" aria-labelledby="personal-data-title">
+        <div class="card-heading">
+          <span class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          </span>
+          <div>
+            <h2 id="personal-data-title">Información personal</h2>
+            <p>Estos datos identifican tu cuenta en el repositorio.</p>
+          </div>
+        </div>
+
+        @if (profileError(); as error) {
+          <div class="form-alert form-alert--error" role="alert">{{ error }}</div>
+        }
+        @if (profileSuccess(); as success) {
+          <div class="form-alert form-alert--success" role="status">{{ success }}</div>
+        }
+
+        <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+          <label class="form-field">
+            <span>Nombre completo</span>
+            <input formControlName="name" autocomplete="name" maxlength="255">
+            @if (profileForm.controls.name.hasError('required') && profileForm.controls.name.touched) {
+              <small class="field-error">Escribe tu nombre.</small>
+            }
+            @if (profileForm.controls.name.hasError('maxlength') && profileForm.controls.name.touched) {
+              <small class="field-error">El nombre no puede superar 255 caracteres.</small>
+            }
+          </label>
+          <label class="form-field">
+            <span>Correo electrónico</span>
+            <input formControlName="email" type="email" autocomplete="email" maxlength="255">
+            @if (profileForm.controls.email.hasError('required') && profileForm.controls.email.touched) {
+              <small class="field-error">Escribe tu correo electrónico.</small>
+            }
+            @if (profileForm.controls.email.hasError('email') && profileForm.controls.email.touched) {
+              <small class="field-error">Ingresa un correo electrónico válido.</small>
+            }
+          </label>
+          <p class="form-hint">Si cambias tu correo, volverá a aparecer como no verificado.</p>
+          <div class="form-actions">
+            <button type="submit" class="primary-button" [disabled]="isSavingProfile()">
+              {{ isSavingProfile() ? 'Guardando...' : 'Guardar cambios' }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="profile-card security-card" aria-labelledby="security-title">
+        <div class="card-heading">
+          <span class="card-icon card-icon--security" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>
+          </span>
+          <div>
+            <h2 id="security-title">Seguridad</h2>
+            <p>Actualiza tu contraseña periódicamente.</p>
+          </div>
+        </div>
+
+        <div class="security-notice">
+          <strong>Protege tu acceso</strong>
+          <span>Usa una contraseña única de al menos 8 caracteres.</span>
+        </div>
+        @if (passwordError(); as error) {
+          <div class="form-alert form-alert--error" role="alert">{{ error }}</div>
+        }
+
+        <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+          <label class="form-field">
+            <span>Contraseña actual</span>
+            <input formControlName="current_password" type="password" autocomplete="current-password">
+            @if (passwordForm.controls.current_password.hasError('required') && passwordForm.controls.current_password.touched) {
+              <small class="field-error">Escribe tu contraseña actual.</small>
+            }
+          </label>
+          <label class="form-field">
+            <span>Nueva contraseña</span>
+            <input formControlName="password" type="password" autocomplete="new-password">
+            @if (passwordForm.controls.password.hasError('required') && passwordForm.controls.password.touched) {
+              <small class="field-error">Escribe una nueva contraseña.</small>
+            }
+            @if (passwordForm.controls.password.hasError('minlength') && passwordForm.controls.password.touched) {
+              <small class="field-error">Debe tener al menos 8 caracteres.</small>
+            }
+          </label>
+          <label class="form-field">
+            <span>Confirmar nueva contraseña</span>
+            <input formControlName="password_confirmation" type="password" autocomplete="new-password">
+            @if (passwordForm.controls.password_confirmation.hasError('required') && passwordForm.controls.password_confirmation.touched) {
+              <small class="field-error">Confirma tu nueva contraseña.</small>
+            } @else if (passwordForm.controls.password_confirmation.touched && passwordForm.hasError('passwordMismatch')) {
+              <small class="field-error">Las contraseñas no coinciden.</small>
+            }
+          </label>
+          <div class="password-footnote">
+            <span aria-hidden="true">ⓘ</span>
+            Al cambiar la contraseña se cerrarán tus sesiones y tendrás que iniciar sesión de nuevo.
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="secondary-button" [disabled]="isSavingPassword()">
+              {{ isSavingPassword() ? 'Actualizando...' : 'Cambiar contraseña' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  } @else {
+    <div class="profile-loading" role="status">
+      <span class="loader" aria-hidden="true"></span>
+      Cargando información de tu cuenta...
+    </div>
+  }
+</section>

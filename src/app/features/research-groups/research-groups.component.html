@@ -1,0 +1,247 @@
+<section class="groups-page">
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow"><span></span> ADMINISTRACIÓN DE ENTIDADES</div>
+      <h1>Grupos de investigación</h1>
+      <p>Organiza grupos y semilleros vinculados a los productos del repositorio.</p>
+    </div>
+    <button class="primary-button" type="button" (click)="openCreateForm()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Nuevo grupo
+    </button>
+  </div>
+
+  @if (facade.errorMessage(); as errorMessage) {
+    <div class="notice notice--error" role="alert">
+      <span>{{ errorMessage }}</span>
+      @if (!facade.isLoading()) {
+        <button class="retry-button" type="button" (click)="facade.reload()">Reintentar</button>
+      }
+      <button type="button" class="notice__close" (click)="facade.clearMessages()" aria-label="Cerrar mensaje">×</button>
+    </div>
+  }
+  @if (facade.successMessage(); as successMessage) {
+    <div class="notice notice--success" role="status">
+      <span>{{ successMessage }}</span>
+      <button type="button" class="notice__close" (click)="facade.clearMessages()" aria-label="Cerrar mensaje">×</button>
+    </div>
+  }
+
+  <div class="metrics" aria-label="Resumen de grupos">
+    <article class="metric-card">
+      <span class="metric-card__icon metric-card__icon--blue" aria-hidden="true">◉</span>
+      <div><span>Total de grupos</span><strong>{{ facade.groups().length }}</strong></div>
+      <small>registrados</small>
+    </article>
+    <article class="metric-card">
+      <span class="metric-card__icon metric-card__icon--green" aria-hidden="true">✓</span>
+      <div><span>Activos</span><strong>{{ facade.activeCount() }}</strong></div>
+      <small>disponibles para asignar</small>
+    </article>
+    <article class="metric-card">
+      <span class="metric-card__icon metric-card__icon--violet" aria-hidden="true">⌘</span>
+      <div><span>Tipos de grupo</span><strong>{{ facade.groupTypes().length }}</strong></div>
+      <small>en el catálogo</small>
+    </article>
+  </div>
+
+  <section class="groups-panel" aria-labelledby="groups-list-title">
+    <div class="panel-heading">
+      <div>
+        <h2 id="groups-list-title">Directorio de grupos</h2>
+        <p>Los grupos inactivos no se borran y dejan de estar disponibles para nuevas asignaciones.</p>
+      </div>
+      <span class="result-count">{{ filteredGroups().length }} {{ filteredGroups().length === 1 ? 'resultado' : 'resultados' }}</span>
+    </div>
+
+    <div class="filters">
+      <label class="search-field">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+        <input type="search" aria-label="Buscar grupo por nombre, código, institución o tipo" placeholder="Buscar grupos..." [value]="searchTerm()" (input)="handleSearch($event)">
+      </label>
+      <label class="filter-select">
+        <span>Estado</span>
+        <select aria-label="Filtrar grupos por estado" [value]="statusFilter()" (change)="handleStatusFilter($event)">
+          <option value="all">Todos</option>
+          <option value="active">Activos</option>
+          <option value="inactive">Inactivos</option>
+        </select>
+      </label>
+    </div>
+
+    @if (facade.isLoading()) {
+      <div class="empty-state" role="status">
+        <span class="loader" aria-hidden="true"></span>
+        <strong>Cargando grupos</strong>
+        <p>Estamos consultando el directorio institucional.</p>
+      </div>
+    } @else if (facade.groups().length === 0) {
+      <div class="empty-state">
+        <span class="empty-state__icon" aria-hidden="true">◉</span>
+        <strong>Aún no hay grupos registrados</strong>
+        <p>Crea un grupo o semillero para vincularlo con los productos del repositorio.</p>
+        <button class="text-button" type="button" (click)="openCreateForm()">Registrar un grupo</button>
+      </div>
+    } @else if (filteredGroups().length === 0) {
+      <div class="empty-state">
+        <span class="empty-state__icon" aria-hidden="true">⌕</span>
+        <strong>No encontramos resultados</strong>
+        <p>Prueba con otro término o limpia los filtros aplicados.</p>
+        <button class="text-button" type="button" (click)="clearFilters()">Limpiar filtros</button>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Nombre / código</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Institución</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="actions-heading">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (group of filteredGroups(); track group.id) {
+              <tr>
+                <td>
+                  <div class="group-name">
+                    <strong>{{ group.name }}</strong>
+                    <code>{{ group.code || 'Sin código' }}</code>
+                  </div>
+                </td>
+                <td><span class="group-type">{{ groupTypeName(group.group_type_id) }}</span></td>
+                <td><span class="institution">{{ group.institution || '—' }}</span></td>
+                <td><span class="status-pill" [class.status-pill--inactive]="!group.is_active">{{ group.is_active ? 'Activo' : 'Inactivo' }}</span></td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="row-action" (click)="openEditForm(group)">Editar</button>
+                    <button
+                      type="button"
+                      class="row-action row-action--status"
+                      [attr.aria-label]="group.is_active ? 'Desactivar ' + group.name : 'Activar ' + group.name"
+                      [disabled]="facade.isSaving()"
+                      (click)="toggleActive(group)">
+                      {{ group.is_active ? 'Desactivar' : 'Activar' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="row-action row-action--delete"
+                      [attr.aria-label]="'Eliminar ' + group.name"
+                      [disabled]="facade.isSaving()"
+                      (click)="requestDelete(group)">
+                      Eliminar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if (editorOpen()) {
+  <div class="modal-backdrop" (click)="closeEditor()">
+    <section
+      class="editor-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="editor-title"
+      tabindex="-1"
+      (click)="$event.stopPropagation()"
+      (keydown.escape)="closeEditor()">
+      <div class="editor-heading">
+        <div>
+          <span class="eyebrow"><span></span> DIRECTORIO INSTITUCIONAL</span>
+          <h2 id="editor-title">{{ editingGroup() ? 'Editar grupo' : 'Nuevo grupo' }}</h2>
+          <p>Completa la información para el directorio del repositorio.</p>
+        </div>
+        <button type="button" class="close-button" aria-label="Cerrar formulario" (click)="closeEditor()">×</button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="saveGroup()" novalidate>
+        <label class="form-field form-field--wide">
+          <span>Nombre del grupo <b>*</b></span>
+          <input formControlName="name" placeholder="Ej. Grupo de investigación en software" maxlength="200" autofocus>
+          @if (form.controls.name.hasError('required') && form.controls.name.touched) {
+            <small class="field-error">Escribe el nombre del grupo.</small>
+          }
+          @if (form.controls.name.hasError('maxlength') && form.controls.name.touched) {
+            <small class="field-error">El nombre no puede superar 200 caracteres.</small>
+          }
+        </label>
+        <label class="form-field">
+          <span>Código</span>
+          <input formControlName="code" placeholder="Ej. GIISE" maxlength="50">
+          @if (form.controls.code.hasError('maxlength') && form.controls.code.touched) {
+            <small class="field-error">El código no puede superar 50 caracteres.</small>
+          }
+        </label>
+        <label class="form-field">
+          <span>Tipo de grupo</span>
+          <select formControlName="group_type_id">
+            <option [ngValue]="null">Sin tipo asignado</option>
+            @for (groupType of facade.groupTypes(); track groupType.id) {
+              <option [ngValue]="groupType.id">{{ groupType.ref_name }}{{ groupType.is_active ? '' : ' (inactivo)' }}</option>
+            }
+          </select>
+        </label>
+        <label class="form-field form-field--wide">
+          <span>Institución</span>
+          <input formControlName="institution" placeholder="Ej. Universidad de Nariño" maxlength="200">
+          @if (form.controls.institution.hasError('maxlength') && form.controls.institution.touched) {
+            <small class="field-error">La institución no puede superar 200 caracteres.</small>
+          }
+        </label>
+        <label class="form-field form-field--wide">
+          <span>Descripción</span>
+          <textarea formControlName="description" rows="3" placeholder="Describe brevemente el grupo, sus líneas o su propósito."></textarea>
+        </label>
+        <label class="active-option">
+          <input type="checkbox" formControlName="is_active">
+          <span><strong>Grupo activo</strong><small>Los grupos inactivos se conservan en sus productos, pero no se ofrecen para nuevas asignaciones.</small></span>
+        </label>
+
+        <div class="editor-actions">
+          <button type="button" class="secondary-button" [disabled]="facade.isSaving()" (click)="closeEditor()">Cancelar</button>
+          <button type="submit" class="primary-button" [disabled]="facade.isSaving()">
+            @if (facade.isSaving()) {
+              <span class="button-loader" aria-hidden="true"></span>
+              Guardando...
+            } @else {
+              {{ editingGroup() ? 'Guardar cambios' : 'Crear grupo' }}
+            }
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
+@if (deletingGroup(); as group) {
+  <div class="modal-backdrop" (click)="cancelDelete()">
+    <section
+      class="confirm-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="delete-title"
+      (click)="$event.stopPropagation()"
+      (keydown.escape)="cancelDelete()">
+      <span class="confirm-icon" aria-hidden="true">!</span>
+      <h2 id="delete-title">¿Eliminar este grupo?</h2>
+      <p><strong>{{ group.name }}</strong> se eliminará del directorio. Los productos asociados permanecerán, pero perderán el vínculo con este grupo.</p>
+      @if (facade.errorMessage(); as errorMessage) {
+        <div class="dialog-error" role="alert">{{ errorMessage }}</div>
+      }
+      <div class="editor-actions">
+        <button type="button" class="secondary-button" [disabled]="facade.isSaving()" (click)="cancelDelete()">Cancelar</button>
+        <button type="button" class="danger-button" [disabled]="facade.isSaving()" (click)="confirmDelete()">
+          {{ facade.isSaving() ? 'Eliminando...' : 'Sí, eliminar' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}

@@ -1,0 +1,199 @@
+<main class="auth-shell">
+  <section class="brand-panel" aria-label="Repositorio de Creaciones, Universidad de Nariño">
+    <div class="brand-panel__glow brand-panel__glow--one"></div>
+    <div class="brand-panel__glow brand-panel__glow--two"></div>
+
+    <a class="brand" routerLink="/login" aria-label="Repositorio de Creaciones, inicio">
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none">
+          <path d="M9 11.5C9 9.57 10.57 8 12.5 8H30v5H14v18H9V11.5Z" fill="currentColor" />
+          <path d="M17 17h14v14H17V17Z" fill="currentColor" opacity=".58" />
+          <path d="M21 21h10v10H21V21Z" fill="#D1E4FF" />
+        </svg>
+      </span>
+      <span class="brand__wordmark">Repositorio <span> para la gestión de recursos educativos.</span></span>
+    </a>
+
+    <div class="brand-copy">
+      <span class="eyebrow"><span class="eyebrow__spark"></span>PROGRAMA DE LICENCIATURA EN INFORMÁTICA - UNIVERSIDAD DE NARIÑO</span>
+      <h1>{{ title }}</h1>
+      <p>{{ subtitle }}</p>
+    </div>
+
+    <div class="showcase">
+      <div class="showcase__orbit showcase__orbit--outer"></div>
+      <div class="showcase__orbit showcase__orbit--inner"></div>
+      <img class="showcase__image" src="/images/campus-placeholder.svg"
+        alt="Ilustración provisional de la Universidad de Nariño; reemplazable por la identidad gráfica oficial">
+      <div class="insight-card insight-card--top" aria-hidden="true">
+        <span class="insight-card__icon insight-card__icon--mint">©</span>
+        <span><strong>Protege lo que creas</strong><small>Productos con potencial de autor</small></span>
+        <span class="insight-card__sparkline"></span>
+      </div>
+      <div class="insight-card insight-card--bottom" aria-hidden="true">
+        <span class="insight-card__avatars">
+          <i>LM</i><i>JR</i><i>+</i>
+        </span>
+        <span><strong>Una creación, un registro</strong><small>Información clara y organizada</small></span>
+        <span class="insight-card__online"></span>
+      </div>
+      <span class="showcase__dot showcase__dot--one" aria-hidden="true"></span>
+      <span class="showcase__dot showcase__dot--two" aria-hidden="true"></span>
+      <span class="showcase__dot showcase__dot--three" aria-hidden="true"></span>
+    </div>
+
+    <div class="brand-footer">
+      
+      <span class="brand-footer__status"><i></i> Repositorio institucional creado para la gestión de recursos educativos del programa de Licenciatura en Informática de la Universidad de Nariño</span>
+    </div>
+  </section>
+
+  <section class="form-panel">
+    <div class="mobile-brand">
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none">
+          <path d="M9 11.5C9 9.57 10.57 8 12.5 8H30v5H14v18H9V11.5Z" fill="currentColor" />
+          <path d="M17 17h14v14H17V17Z" fill="currentColor" opacity=".58" />
+          <path d="M21 21h10v10H21V21Z" fill="#D1E4FF" />
+        </svg>
+      </span>
+      <span class="brand__wordmark">Repositorio <span>de Creaciones</span></span>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-card__heading">
+        <span class="welcome-label">{{ isRegister ? 'EMPIEZA ALGO NUEVO' : 'QUÉ BUENO TENERTE DE VUELTA' }}</span>
+        <h2>{{ isRegister ? 'Crea tu cuenta' : 'Inicia sesión' }}</h2>
+        <p>{{ isRegister ? 'Regístrate como estudiante para crear tu espacio de productos.' : 'Ingresa a tu espacio de trabajo.' }}</p>
+      </div>
+
+      @if (passwordUpdated) {
+      <div class="form-alert form-alert--success" role="status">
+        Tu contraseña se actualizó. Inicia sesión nuevamente con tu nueva contraseña.
+      </div>
+      }
+
+      @if (auth.errorMessage(); as errorMessage) {
+      <div class="form-alert" role="alert">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.6" />
+          <path d="M10 6v4M10 13.2v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <span>{{ errorMessage }}</span>
+      </div>
+      }
+
+      <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        @if (isRegister) {
+        <mat-form-field appearance="outline" class="auth-field">
+          <mat-label>Nombre completo</mat-label>
+          <input matInput formControlName="name" autocomplete="name">
+          @if (form.controls.name.hasError('required') && form.controls.name.touched) {
+          <mat-error>Escribe tu nombre para continuar.</mat-error>
+          }
+          @if (form.controls.name.hasError('maxlength')) {
+          <mat-error>El nombre no puede superar 255 caracteres.</mat-error>
+          }
+        </mat-form-field>
+        }
+
+        <mat-form-field appearance="outline" class="auth-field">
+          <mat-label>Correo electrónico</mat-label>
+          <input matInput formControlName="email" type="email" autocomplete="email">
+          @if (form.controls.email.hasError('required') && form.controls.email.touched) {
+          <mat-error>El correo electrónico es obligatorio.</mat-error>
+          }
+          @if (form.controls.email.hasError('email') && form.controls.email.touched) {
+          <mat-error>Escribe un correo electrónico válido.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="auth-field">
+          <mat-label>Contraseña</mat-label>
+          <input matInput formControlName="password" [type]="passwordInputType()"
+            [autocomplete]="isRegister ? 'new-password' : 'current-password'">
+          <button mat-icon-button matSuffix type="button" class="visibility-button"
+            [attr.aria-label]="passwordVisible() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            (click)="togglePasswordVisibility()">
+            @if (passwordVisible()) {
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M3 3l18 18M10.6 10.7a2 2 0 002.7 2.7M9.9 5.2A10.9 10.9 0 0112 5c5.2 0 8.7 4.7 9.5 6-.3.6-1.2 1.8-2.5 2.9M6.2 6.3C3.9 7.8 2.8 9.6 2.5 11c.8 1.3 4.3 6 9.5 6 1 0 1.9-.2 2.7-.5"
+                stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            } @else {
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor"
+                stroke-width="1.7" stroke-linejoin="round" />
+              <circle cx="12" cy="12" r="2.5" stroke="currentColor" stroke-width="1.7" />
+            </svg>
+            }
+          </button>
+          @if (form.controls.password.hasError('required') && form.controls.password.touched) {
+          <mat-error>La contraseña es obligatoria.</mat-error>
+          }
+          @if (form.controls.password.hasError('minlength')) {
+          <mat-error>Usa al menos 8 caracteres.</mat-error>
+          }
+        </mat-form-field>
+
+        @if (isRegister) {
+        <mat-form-field appearance="outline" class="auth-field">
+          <mat-label>Confirma tu contraseña</mat-label>
+          <input matInput formControlName="passwordConfirmation" type="password" autocomplete="new-password">
+          @if (form.controls.passwordConfirmation.hasError('required') && form.controls.passwordConfirmation.touched) {
+          <mat-error>Confirma tu contraseña.</mat-error>
+          }
+        </mat-form-field>
+        @if (form.hasError('passwordMismatch') && form.controls.passwordConfirmation.touched) {
+        <p class="password-mismatch" role="alert">Las contraseñas no coinciden.</p>
+        }
+        }
+
+        @if (!isRegister) {
+        <div class="form-meta">
+          <span class="form-meta__secure"><i></i> Conexión segura</span>
+          <span>Tu sesión será privada</span>
+        </div>
+        }
+
+        <button mat-flat-button class="submit-button" type="submit" [disabled]="auth.isLoading()">
+          @if (auth.isLoading()) {
+          <mat-spinner diameter="21" />
+          <span>{{ isRegister ? 'Creando tu espacio…' : 'Entrando a tu espacio…' }}</span>
+          } @else {
+          <span>{{ isRegister ? 'Crear mi cuenta' : 'Entrar a mi espacio' }}</span>
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4 10h12M10 4l6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+          }
+        </button>
+      </form>
+
+      <div class="auth-switch">
+        <span>{{ isRegister ? '¿Ya tienes una cuenta?' : '¿Primera vez por aquí?' }}</span>
+        <a [routerLink]="isRegister ? '/login' : '/registro'">
+          {{ isRegister ? 'Inicia sesión' : 'Crea tu cuenta' }}
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+
+      <p class="auth-note">
+        <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M9 2.2 14.5 4v4.1c0 3.3-2.2 6.1-5.5 7.7-3.3-1.6-5.5-4.4-5.5-7.7V4L9 2.2Z" stroke="currentColor"
+            stroke-width="1.3" stroke-linejoin="round" />
+          <path d="m6.8 8.8 1.5 1.5 3-3.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"
+            stroke-linejoin="round" />
+        </svg>
+        Tus datos están protegidos y solo tú tienes acceso a tu cuenta.
+      </p>
+    </div>
+
+    <footer class="form-footer">
+      <span>© 2026 <br>
+      </span>
+      <span>HECHO PARA QUIENES HACEN QUE LAS IDEAS SUCEDAN</span>
+    </footer>
+  </section>
+</main>

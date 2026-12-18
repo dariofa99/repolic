@@ -1,0 +1,22 @@
+<div class="student-shell">
+  <header class="student-header">
+    <a class="student-brand" routerLink="/estudiantes/productos" aria-label="Ir a mis creaciones">
+      <span class="student-brand__mark" aria-hidden="true">R</span>
+      <span>Repositorio de <strong>Recursos Educativos Digitales</strong><small>ESPACIO ESTUDIANTIL</small></span>
+    </a>
+    <nav class="student-nav" aria-label="Navegación del estudiante">
+      <a routerLink="/estudiantes/productos" routerLinkActive="student-nav__link--active">Mis creaciones</a>
+      <a class="student-nav__new" routerLink="/estudiantes/productos/nuevo"><span aria-hidden="true">＋</span> Registrar producto</a>
+      <span class="student-avatar" aria-label="Cuenta de estudiante">
+        {{ (auth.user()?.name ?? 'E').slice(0, 1).toUpperCase() }}
+      </span>
+      <button class="student-nav__logout" type="button" (click)="auth.logout()">Salir</button>
+    </nav>
+  </header>
+  <main class="student-main">
+    <router-outlet />
+  </main>
+  <footer class="student-footer">
+    <span>Repositorio de Recursos Educativos Digitales del programa de Licenciatura en Informática · Universidad de Nariño &copy; 2026</span>
+  </footer>
+</div>

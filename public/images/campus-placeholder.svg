@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" fill="none">
+  <title>Ilustración provisional del campus de la Universidad de Nariño</title>
+  <defs>
+    <linearGradient id="sky" x1="450" y1="0" x2="450" y2="560" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B8D9FF"/>
+      <stop offset=".62" stop-color="#EAF3FF"/>
+      <stop offset="1" stop-color="#F9FCFF"/>
+    </linearGradient>
+    <linearGradient id="mountain" x1="470" y1="80" x2="470" y2="420" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7398C9"/>
+      <stop offset="1" stop-color="#436DA7"/>
+    </linearGradient>
+    <linearGradient id="building" x1="452" y1="250" x2="452" y2="472" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF"/>
+      <stop offset="1" stop-color="#DDEAFF"/>
+    </linearGradient>
+    <linearGradient id="ground" x1="450" y1="360" x2="450" y2="560" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#AAC7E8"/>
+      <stop offset="1" stop-color="#789BC5"/>
+    </linearGradient>
+    <filter id="shadow" x="202" y="211" width="502" height="327" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="15"/>
+    </filter>
+    <pattern id="windows" width="38" height="52" patternUnits="userSpaceOnUse">
+      <rect x="9" y="9" width="17" height="27" rx="2" fill="#75A0D4"/>
+      <path d="M17.5 9v27" stroke="#E6F0FF" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="900" height="560" rx="34" fill="url(#sky)"/>
+  <circle cx="737" cy="100" r="43" fill="#FFF" fill-opacity=".76"/>
+  <circle cx="737" cy="100" r="59" stroke="#FFF" stroke-opacity=".45" stroke-width="2"/>
+  <path d="m0 310 111-109 79 72 133-156 77 94 122-160 119 147 72-78 187 164v150H0V310Z" fill="#96B5DD" fill-opacity=".64"/>
+  <path d="m289 206 112-155 120 146-48-23-34 22-43-35-36 36-34-19-37 28Z" fill="#F5F9FF"/>
+  <path d="m0 340 112-75 96 53 111-83 92 71 107-87 106 94 92-61 184 106v116H0V340Z" fill="url(#mountain)"/>
+  <path d="m319 235 53-73 34 40 26-27 34 39 35 17-40-6-34 18-35-27-37 30-28-12-27 19Z" fill="#EFF5FF"/>
+  <path d="M0 385c142-62 274-29 392-9 159 27 310-47 508-30v214H0V385Z" fill="url(#ground)"/>
+  <ellipse cx="453" cy="476" rx="231" ry="33" fill="#203F69" fill-opacity=".19" filter="url(#shadow)"/>
+  <path d="M257 328h391v148H257V328Z" fill="url(#building)"/>
+  <path d="M226 328h453l-34-58H260l-34 58Z" fill="#FFF"/>
+  <path d="M214 329h477" stroke="#4D76AA" stroke-width="8"/>
+  <path d="M284 287v-37h337v37" stroke="#416A9F" stroke-width="8"/>
+  <path d="M274 362h359v82H274v-82Z" fill="url(#windows)"/>
+  <path d="M434 362h38v114h-38V362Z" fill="#658BC0"/>
+  <path d="M408 476v-36c0-13 10-23 23-23h45c13 0 23 10 23 23v36" fill="#F7FAFF"/>
+  <path d="M448 414v62" stroke="#658BC0" stroke-width="3"/>
+  <path d="M216 477h476" stroke="#416A9F" stroke-width="6"/>
+  <path d="M453 244v-39m-15 16 15-17 15 17" stroke="#0D47A1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M447 245h12" stroke="#0D47A1" stroke-width="4" stroke-linecap="round"/>
+  <path d="M84 435c0-27 22-49 49-49s49 22 49 49v58H84v-58Z" fill="#5179AD"/>
+  <path d="M73 430h120M97 407h74" stroke="#D9E8FB" stroke-opacity=".72" stroke-width="5" stroke-linecap="round"/>
+  <path d="M726 425c0-22 18-40 40-40s40 18 40 40v57h-80v-57Z" fill="#5D83B4"/>
+  <path d="M715 429h102" stroke="#D9E8FB" stroke-opacity=".72" stroke-width="5" stroke-linecap="round"/>
+  <path d="M0 505c186-22 271-6 411 12 191 24 336-27 489-20v63H0v-55Z" fill="#6F92BD" fill-opacity=".58"/>
+  <path d="M140 103c23-19 46-19 69 0m15 5c16-13 32-13 48 0" stroke="#FFF" stroke-opacity=".8" stroke-width="5" stroke-linecap="round"/>
+</svg>

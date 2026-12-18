@@ -1,0 +1,132 @@
+<section class="student-products">
+  <div class="student-products__intro">
+    <div>
+      <span class="student-eyebrow"><span></span> TU ESPACIO DE AUTORÍA</span>
+      <h1>Mis creaciones</h1>
+      <p>Organiza tus productos y conserva en un mismo lugar la información, los archivos y sus enlaces.</p>
+    </div>
+    <!--  <a class="student-button" routerLink="/estudiantes/productos/nuevo"><span aria-hidden="true">＋</span> Registrar
+      producto</a> -->
+  </div>
+
+  @if (facade.errorMessage(); as error) {
+  <div class="student-alert" role="alert">
+    <span>{{ error }}</span>
+    <button type="button" class="student-alert__close" (click)="facade.clearMessages()" aria-label="Cerrar">✕</button>
+  </div>
+  }
+
+  @if (facade.successMessage(); as msg) {
+  <div class="student-alert student-alert--success" role="status">
+    <span>{{ msg }}</span>
+    <button type="button" class="student-alert__close" (click)="facade.clearMessages()" aria-label="Cerrar">✕</button>
+  </div>
+  }
+
+  <div class="student-summary">
+    <article class="summary-card">
+      <span class="summary-card__icon summary-card__icon--blue" aria-hidden="true">▦</span>
+      <span><small>Mis productos</small><strong>{{ facade.products().length }}</strong></span>
+      <span class="summary-card__detail">creaciones registradas</span>
+    </article>
+    <article class="summary-card">
+      <span class="summary-card__icon summary-card__icon--gold" aria-hidden="true">◷</span>
+      <span><small>En borrador</small><strong>{{ facade.draftCount() }}</strong></span>
+      <span class="summary-card__detail">puedes seguir editando</span>
+    </article>
+    <article class="summary-card">
+      <span class="summary-card__icon summary-card__icon--green" aria-hidden="true">↗</span>
+      <span><small>Con repositorio</small><strong>{{ repositoryCount() }}</strong></span>
+      <span class="summary-card__detail">enlaces compartidos</span>
+    </article>
+  </div>
+
+  <section class="student-list-panel" aria-labelledby="my-products-title">
+    <div class="student-list-panel__heading">
+      <div>
+        <h2 id="my-products-title">Tu biblioteca</h2>
+        <p>Solo tú puedes ver y administrar los productos que registraste.</p>
+      </div>
+      <label class="student-search">
+        <span aria-hidden="true">⌕</span>
+        <input type="search" aria-label="Buscar en mis creaciones" placeholder="Buscar en mis creaciones"
+          [value]="searchTerm()" (input)="setSearchTerm($event)">
+      </label>
+    </div>
+
+    @if (facade.products().length === 0) {
+    <div class="student-empty">
+      <span class="student-empty__icon" aria-hidden="true">✦</span>
+      <h3>Tu próxima creación empieza aquí</h3>
+      <p>Registra un proyecto, una aplicación, una obra o cualquier producto que quieras organizar.</p>
+      <a class="student-button" routerLink="/estudiantes/productos/nuevo">Crear mi primer producto <span
+          aria-hidden="true">→</span></a>
+    </div>
+    } @else if (filteredProducts().length === 0) {
+    <div class="student-empty">
+      <span class="student-empty__icon" aria-hidden="true">⌕</span>
+      <h3>No encontramos coincidencias</h3>
+      <p>Prueba con otro título o tipo de producto.</p>
+    </div>
+    } @else {
+    <div class="student-product-grid">
+      @for (product of filteredProducts(); track product.id) {
+      <article class="student-product-card">
+        <div class="product-card__top">
+          <span class="product-type">{{ facade.productTypeName(product) }}</span>
+          <span class="product-status" [class.status--muted]="statusTone(product) === 'status--muted'">{{
+            facade.statusName(product) }}</span>
+        </div>
+        <h3>{{ product.title }}</h3>
+        <p class="product-card__description">
+          {{ product.abstract || product.description || 'Aún no has agregado una descripción para esta creación.' }}
+        </p>
+        <div class="product-card__meta">
+          <span><i aria-hidden="true">▤</i> {{ product.files.length }} {{ product.files.length === 1 ? 'archivo' :
+            'archivos' }}</span>
+          @if (product.repository_url) {
+          <a [href]="product.repository_url" target="_blank" rel="noopener noreferrer">Ver repositorio <span
+              aria-hidden="true">↗</span></a>
+          } @else {
+          <span>Sin enlace de código</span>
+          }
+        </div>
+        <div class="product-card__bottom">
+          <span class="product-author" aria-label="Autor principal">{{ product.authors[0]?.user?.name?.slice(0,
+            1)?.toUpperCase() || 'T' }}</span>
+          <span class="product-author-name">{{ product.authors[0]?.user?.name || 'Mi creación' }}</span>
+          @if (canSendForReview(product)) {
+          <button type="button" class="product-edit product-edit--review" [disabled]="facade.isSaving()"
+            (click)="openReviewModal(product)">Enviar a revisión <span aria-hidden="true">↑</span></button>
+
+          <a class="product-edit" [routerLink]="['/estudiantes/productos', product.id, 'editar']">Ver y editar <span
+              aria-hidden="true">→</span></a>
+          }
+
+        </div>
+      </article>
+      }
+    </div>
+    }
+  </section>
+</section>
+
+<!-- Modal de confirmación: Enviar a revisión -->
+@if (confirmingProduct(); as product) {
+<div class="review-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="review-modal-title"
+  (click)="closeReviewModal()">
+  <div class="review-modal" (click)="$event.stopPropagation()">
+    <div class="review-modal__icon" aria-hidden="true">↑</div>
+    <h2 id="review-modal-title">¿Enviar a revisión?</h2>
+    <p>El producto <strong>«{{ product.title }}»</strong> será marcado como <em>Enviado a revisión</em>. Ya no podrás
+      editarlo hasta que el administrador lo procese.</p>
+    <div class="review-modal__actions">
+      <button type="button" class="review-btn review-btn--cancel" (click)="closeReviewModal()">Cancelar</button>
+      <button type="button" class="review-btn review-btn--confirm" [disabled]="facade.isSaving()"
+        (click)="confirmSubmitForReview()">
+        @if (facade.isSaving()) { Enviando… } @else { Sí, enviar a revisión }
+      </button>
+    </div>
+  </div>
+</div>
+}

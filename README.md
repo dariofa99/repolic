@@ -1,59 +1,124 @@
-# Repositoriofront
+# Repositorio de Creaciones - Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.1.1.
+Aplicación web del **Repositorio Institucional de Creaciones de la Universidad de Nariño (UDENAR)**. Permite a estudiantes e investigadores registrar y gestionar productos académicos, y a administradores gestionar el catálogo institucional.
 
-## Development server
+Este proyecto es el cliente Angular del backend Laravel [`repositoriolic`](../repositoriolic/README.md). La API del backend es la fuente de datos y aplica la autenticación, los roles y los permisos.
 
-To start a local development server, run:
+## Funcionalidades
 
-```bash
-ng serve
+- Inicio de sesión, registro público y gestión del perfil.
+- Portal para que estudiantes/investigadores creen y actualicen sus productos, administren autores y adjunten o descarguen archivos.
+- Panel administrativo para gestionar productos, referencias, grupos de investigación, fuentes de financiación y usuarios.
+- Rutas protegidas según el usuario autenticado y su rol.
+
+## Tecnologías
+
+- Angular 20 y TypeScript 5.8.
+- Angular Material y Angular CDK.
+- RxJS 7.8.
+- Jasmine y Karma para pruebas.
+- Node.js compatible con Angular 20 (20.19+, 22.12+ o 24+) y npm.
+
+## Estructura
+
+```text
+src/
+├── app/
+│   ├── core/        # Autenticación, repositorios, servicios, facades y resolvers
+│   ├── features/    # Páginas de autenticación, administración y portal estudiantil
+│   ├── shared/      # Elementos reutilizables
+│   ├── app.routes.ts
+│   └── app.config.ts
+├── environments/    # URL del backend para desarrollo y producción
+└── styles.css
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Requisitos
 
-## Code scaffolding
+- Node.js compatible con Angular 20 y npm.
+- El backend `repositoriolic` en ejecución y accesible desde el navegador.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Instalación y ejecución local
+
+1. Clona ambos repositorios en directorios separados. En los siguientes comandos se supone que `frontend` y `repositoriolic` están dentro de una misma carpeta:
+
+   ```powershell
+   cd frontend
+   npm ci
+   ```
+
+2. Configura la dirección base del backend en `src/environments/environment.development.ts`. El frontend agrega `/api` automáticamente:
+
+   ```typescript
+   export const environment = {
+     production: false,
+     backendUrl: 'http://repositorios.informatica.local'
+   } as const;
+   ```
+
+   Si ejecutas Laravel con `php artisan serve`, normalmente puedes usar `http://127.0.0.1:8000` como `backendUrl`. Asegúrate de que el backend permita en CORS el origen del frontend (por defecto, `http://localhost:4200`).
+
+3. En otra terminal, configura e inicia el backend siguiendo las instrucciones de [`repositoriolic/README.md`](../repositoriolic/README.md). Para el entorno local, sus pasos principales son:
+
+   ```powershell
+   cd ..\repositoriolic
+   composer install
+   Copy-Item .env.example .env
+   php artisan key:generate
+   php artisan migrate --seed
+   php artisan serve
+   ```
+
+4. Desde el directorio `frontend`, inicia Angular:
+
+   ```powershell
+   npm start
+   ```
+
+   Abre `http://localhost:4200`.
+
+## Integración con la API
+
+La URL de la API se forma como `{backendUrl}/api`. El frontend consume, entre otros, estos endpoints:
+
+| Funcionalidad | Endpoints del backend |
+| --- | --- |
+| Registro e inicio de sesión | `POST /api/auth/register`, `POST /api/auth/token` |
+| Perfil y cierre de sesión | `/api/user`, `DELETE /api/auth/token` |
+| Portal de estudiante | `/api/student/products` y sus rutas de autores y archivos |
+| Gestión administrativa | `/api/products`, `/api/references`, `/api/research-groups`, `/api/funding-sources`, `/api/users` |
+
+El inicio de sesión devuelve un token Bearer. El frontend lo guarda en `sessionStorage` y el interceptor HTTP lo adjunta a las solicitudes de la API. Laravel Sanctum y los permisos configurados en el backend autorizan cada operación; las protecciones de rutas del frontend son para navegación y no reemplazan la autorización del servidor. Consulta [`repositoriolic/README.md`](../repositoriolic/README.md) para el detalle de endpoints, roles y configuración del backend.
+
+## Rutas principales
+
+| Ruta | Acceso | Contenido |
+| --- | --- | --- |
+| `/` | Público | Página de inicio |
+| `/login` | Público | Inicio de sesión |
+| `/registro` | Público | Registro |
+| `/dashboard/referencias` | Administrador | Catálogos y referencias |
+| `/dashboard/grupos-investigacion` | Administrador | Grupos de investigación |
+| `/dashboard/fuentes-financiacion` | Administrador | Fuentes de financiación |
+| `/dashboard/productos` | Administrador | Productos y sus archivos |
+| `/dashboard/usuarios` | Administrador | Administración de usuarios |
+| `/dashboard/perfil` | Autenticado | Perfil del usuario |
+| `/estudiantes/productos` | Estudiante/investigador | Productos propios |
+| `/estudiantes/productos/nuevo` | Estudiante/investigador | Registro de un producto |
+| `/estudiantes/productos/:id/editar` | Estudiante/investigador | Edición de un producto propio |
+
+## Comandos
+
+Ejecuta estos comandos desde el directorio `frontend`:
 
 ```bash
-ng generate component component-name
+npm start     # Servidor local con recarga automática
+npm test      # Pruebas unitarias con Karma y Jasmine
+npm run build # Compilación de producción
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+La compilación de producción usa la configuración de Angular y genera los archivos en `dist/repositoriofront/browser/`.
 
-```bash
-ng generate --help
-```
+## Entorno de producción
 
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+La URL de producción se define en `src/environments/environment.ts`. Actualmente apunta a `https://iurisapp.udenar.edu.co`. Actualiza ese valor para el entorno de despliegue correspondiente antes de compilar; el backend debe estar publicado y permitir las solicitudes del origen donde se aloje el frontend.

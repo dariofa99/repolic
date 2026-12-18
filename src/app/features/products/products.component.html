@@ -1,0 +1,552 @@
+<section class="products-page">
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow"><span></span> REPOSITORIO INSTITUCIONAL</div>
+      <h1>Gestión de productos</h1>
+      <p>Organiza las creaciones, enlaza su código fuente y conserva archivos asociados en un espacio privado.</p>
+    </div>
+    <button class="primary-button" type="button" (click)="openCreateForm()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Nuevo producto
+    </button>
+  </div>
+
+  @if (facade.errorMessage(); as errorMessage) {
+    <div class="notice notice--error" role="alert">
+      <span>{{ errorMessage }}</span>
+      @if (!facade.isLoading() && !editorOpen() && attachmentProductId() === null && !deletingProduct()) {
+        <button class="retry-button" type="button" (click)="facade.reload()">Reintentar</button>
+      }
+      <button type="button" class="notice__close" (click)="facade.clearMessages()" aria-label="Cerrar mensaje">×</button>
+    </div>
+  }
+  @if (facade.successMessage(); as successMessage) {
+    <div class="notice notice--success" role="status">
+      <span>{{ successMessage }}</span>
+      <button type="button" class="notice__close" (click)="facade.clearMessages()" aria-label="Cerrar mensaje">×</button>
+    </div>
+  }
+
+  <div class="metrics" aria-label="Resumen de productos">
+    <article class="metric-card">
+      <span class="metric-card__icon" aria-hidden="true">▦</span>
+      <div><span>Productos</span><strong>{{ facade.products().length }}</strong></div>
+      <small>en el repositorio</small>
+    </article>
+    <article class="metric-card">
+      <span class="metric-card__icon" aria-hidden="true">↗</span>
+      <div><span>Con repositorio</span><strong>{{ facade.repositoryCount() }}</strong></div>
+      <small>enlaces de código</small>
+    </article>
+    <article class="metric-card">
+      <span class="metric-card__icon" aria-hidden="true">⌁</span>
+      <div><span>Archivos adjuntos</span><strong>{{ facade.attachmentCount() }}</strong></div>
+      <small>privados y protegidos</small>
+    </article>
+  </div>
+
+  <section class="products-panel" aria-labelledby="products-list-title">
+    <div class="panel-heading">
+      <div>
+        <h2 id="products-list-title">Directorio de productos</h2>
+        <p>Enlaza GitHub en la ficha del producto y administra los archivos desde cada fila.</p>
+      </div>
+      <span class="result-count">{{ filteredProducts().length }} {{ filteredProducts().length === 1 ? 'resultado' : 'resultados' }}</span>
+    </div>
+
+    <div class="filters">
+      <label class="search-field">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+        <input type="search" aria-label="Buscar productos por título, código o tipo" placeholder="Buscar por título, identificador o tipo..." [value]="searchTerm()" (input)="handleSearch($event)">
+      </label>
+      <label class="filter-select">
+        <span>Tipo</span>
+        <select aria-label="Filtrar productos por tipo" [value]="typeFilter()" (change)="handleTypeFilter($event)">
+          <option value="all">Todos</option>
+          @for (type of facade.productTypes(); track type.id) {
+            <option [value]="type.id">{{ type.ref_name }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    @if (facade.isLoading()) {
+      <div class="empty-state" role="status">
+        <span class="loader" aria-hidden="true"></span>
+        <strong>Cargando productos</strong>
+        <p>Estamos consultando el repositorio institucional.</p>
+      </div>
+    } @else if (facade.products().length === 0) {
+      <div class="empty-state">
+        <span class="empty-state__icon" aria-hidden="true">▦</span>
+        <strong>Aún no hay productos registrados</strong>
+        <p>Registra una creación para documentar su información, archivos y enlace de código.</p>
+        <button class="text-button" type="button" (click)="openCreateForm()">Registrar un producto</button>
+      </div>
+    } @else if (filteredProducts().length === 0) {
+      <div class="empty-state">
+        <span class="empty-state__icon" aria-hidden="true">⌕</span>
+        <strong>No encontramos resultados</strong>
+        <p>Prueba con otro término o limpia los filtros aplicados.</p>
+        <button class="text-button" type="button" (click)="clearFilters()">Limpiar filtros</button>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Producto</th>
+              <th scope="col">Autores</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Grupo</th>
+              <th scope="col">Registro</th>
+              <th scope="col">Código / archivos</th>
+              <th scope="col" class="actions-heading">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (product of filteredProducts(); track product.id) {
+              <tr>
+                <td>
+                  <div class="product-name">
+                    <strong>{{ product.title }}</strong>
+                    <code>{{ product.slug }}</code>
+                  </div>
+                </td>
+                <td>
+                  @if (product.authors.length > 0) {
+                    <div class="author-avatars" role="img" [attr.aria-label]="'Autores: ' + authorNames(product.authors)">
+                      @for (author of product.authors.slice(0, 3); track author.id) {
+                        <span class="metric-card__icon author-avatar" [title]="authorName(author)" aria-hidden="true">{{ authorInitial(authorName(author)) }}</span>
+                      }
+                      @if (product.authors.length > 3) {
+                        <span class="attachment-count" aria-hidden="true">+{{ product.authors.length - 3 }}</span>
+                      }
+                    </div>
+                  } @else {
+                    <span class="resource-missing">Sin autores</span>
+                  }
+                </td>
+                <td><span class="type-tag">{{ referenceName(facade.productTypes(), product.product_type_id) }}</span></td>
+                <td><span class="group-name">{{ groupName(product.research_group_id) }}</span></td>
+                <td>
+                  <span class="status-pill">{{ referenceName(facade.registrationStatuses(), product.registration_status_id) }}</span>
+                </td>
+                <td>
+                  <div class="resource-indicators">
+                    @if (product.repository_url) {
+                      <a class="resource-link" [href]="product.repository_url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Abrir repositorio de ' + product.title">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7m-1-6-9 9M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/></svg>
+                        GitHub / URL
+                      </a>
+                    } @else {
+                      <span class="resource-missing">Sin enlace</span>
+                    }
+                    <span class="attachment-count">{{ product.files.length }} {{ product.files.length === 1 ? 'archivo' : 'archivos' }}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="row-action" (click)="openEditForm(product)">Editar</button>
+                    <button type="button" class="row-action" [attr.aria-label]="'Gestionar autores de ' + product.title" (click)="openAuthors(product)">Autores</button>
+                    <button type="button" class="row-action row-action--files" (click)="openAttachments(product)">Archivos</button>
+                    <button
+                      type="button"
+                      class="row-action row-action--delete"
+                      [attr.aria-label]="'Eliminar ' + product.title"
+                      [disabled]="facade.isSaving()"
+                      (click)="requestDelete(product)">
+                      Eliminar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if (editorOpen()) {
+  <div class="modal-backdrop" (click)="closeEditor()">
+    <section
+      class="editor-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="editor-title"
+      tabindex="-1"
+      (click)="$event.stopPropagation()"
+      (keydown.escape)="closeEditor()">
+      <div class="editor-heading">
+        <div>
+          <span class="eyebrow"><span></span> FICHA DEL REPOSITORIO</span>
+          <h2 id="editor-title">{{ editingProduct() ? 'Editar producto' : 'Nuevo producto' }}</h2>
+          <p>Describe la creación y comparte su repositorio o información de registro.</p>
+        </div>
+        <button type="button" class="close-button" aria-label="Cerrar formulario" (click)="closeEditor()">×</button>
+      </div>
+
+      @if (facade.errorMessage(); as errorMessage) {
+        <div class="dialog-error" role="alert">{{ errorMessage }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="saveProduct()" novalidate>
+        <label class="form-field form-field--wide">
+          <span>Título del producto <b>*</b></span>
+          <input formControlName="title" placeholder="Ej. Plataforma de aprendizaje interactivo" maxlength="250" (input)="suggestSlug($event)" autofocus>
+          @if (form.controls.title.hasError('required') && form.controls.title.touched) {
+            <small class="field-error">Escribe el título del producto.</small>
+          }
+          @if (form.controls.title.hasError('maxlength') && form.controls.title.touched) {
+            <small class="field-error">El título no puede superar 250 caracteres.</small>
+          }
+        </label>
+        <label class="form-field form-field--wide">
+          <span>Identificador único <b>*</b></span>
+          <input formControlName="slug" placeholder="plataforma-aprendizaje-interactivo" maxlength="100" (input)="markSlugAsManuallyEdited()">
+          @if (form.controls.slug.hasError('required') && form.controls.slug.touched) {
+            <small class="field-error">Escribe un identificador único.</small>
+          }
+          @if (form.controls.slug.hasError('pattern') && form.controls.slug.touched) {
+            <small class="field-error">Usa minúsculas, números y guiones; no puede empezar o terminar con guion.</small>
+          }
+        </label>
+        <label class="form-field">
+          <span>Tipo de producto <b>*</b></span>
+          <select formControlName="product_type_id">
+            <option [ngValue]="null">Selecciona un tipo</option>
+            @for (type of facade.productTypes(); track type.id) {
+              <option [ngValue]="type.id">{{ type.ref_name }}{{ type.is_active ? '' : ' (inactivo)' }}</option>
+            }
+          </select>
+          @if (form.controls.product_type_id.hasError('required') && form.controls.product_type_id.touched) {
+            <small class="field-error">Selecciona el tipo de producto.</small>
+          }
+        </label>
+        <label class="form-field">
+          <span>Grupo de investigación</span>
+          <select formControlName="research_group_id">
+            <option [ngValue]="null">Sin grupo asociado</option>
+            @for (group of facade.researchGroups(); track group.id) {
+              <option [ngValue]="group.id">{{ group.name }}{{ group.is_active ? '' : ' (inactivo)' }}</option>
+            }
+          </select>
+        </label>
+        <label class="form-field form-field--wide">
+          <span>URL del repositorio de código</span>
+          <input formControlName="repository_url" type="url" placeholder="https://github.com/organizacion/proyecto" maxlength="1000" autocomplete="url">
+          <small class="field-hint">Pega el enlace del repositorio en GitHub, GitLab u otro servicio. El enlace puede ser público o requerir acceso propio en esa plataforma.</small>
+          @if (form.controls.repository_url.hasError('pattern') && form.controls.repository_url.touched) {
+            <small class="field-error">Ingresa una URL completa que empiece con http:// o https://.</small>
+          }
+          @if (form.controls.repository_url.hasError('maxlength') && form.controls.repository_url.touched) {
+            <small class="field-error">La URL no puede superar 1000 caracteres.</small>
+          }
+        </label>
+        <div class="form-section-label">Descripción y fechas</div>
+        <label class="form-field form-field--wide">
+          <span>Descripción</span>
+          <textarea formControlName="description" rows="3" placeholder="Explica qué hace el producto y cómo se utiliza."></textarea>
+        </label>
+        <label class="form-field form-field--wide">
+          <span>Resumen</span>
+          <textarea formControlName="abstract" rows="2" placeholder="Síntesis breve de la creación."></textarea>
+        </label>
+        <label class="form-field">
+          <span>Fecha de creación</span>
+          <input formControlName="creation_date" type="date">
+        </label>
+        <label class="form-field">
+          <span>Fecha de publicación</span>
+          <input formControlName="publication_date" type="date">
+        </label>
+        <label class="form-field">
+          <span>Estado de publicación</span>
+          <select formControlName="publication_status_id">
+            <option [ngValue]="null">Sin estado</option>
+            @for (status of facade.publicationStatuses(); track status.id) {
+              <option [ngValue]="status.id">{{ status.ref_name }}{{ status.is_active ? '' : ' (inactivo)' }}</option>
+            }
+          </select>
+        </label>
+        <label class="form-field">
+          <span>Estado en el repositorio</span>
+          <select formControlName="registration_status_id">
+            <option [ngValue]="null">Sin estado</option>
+            @for (status of facade.registrationStatuses(); track status.id) {
+              <option [ngValue]="status.id">{{ status.ref_name }}{{ status.is_active ? '' : ' (inactivo)' }}</option>
+            }
+          </select>
+        </label>
+        <label class="form-field form-field--wide">
+          <span>Observaciones</span>
+          <textarea formControlName="observations" rows="2" placeholder="Notas internas sobre la creación."></textarea>
+        </label>
+
+        <div class="editor-actions">
+          <button type="button" class="secondary-button" [disabled]="facade.isSaving()" (click)="closeEditor()">Cancelar</button>
+          <button type="submit" class="primary-button" [disabled]="facade.isSaving()">
+            @if (facade.isSaving()) {
+              <span class="button-loader" aria-hidden="true"></span>
+              Guardando...
+            } @else {
+              {{ editingProduct() ? 'Guardar cambios' : 'Crear producto' }}
+            }
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
+@if (attachmentProduct(); as product) {
+  <div class="modal-backdrop" (click)="closeAttachments()">
+    <section
+      class="attachments-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="attachments-title"
+      (click)="$event.stopPropagation()"
+      (keydown.escape)="closeAttachments()">
+      <div class="editor-heading">
+        <div>
+          <span class="eyebrow"><span></span> ARCHIVOS PRIVADOS</span>
+          <h2 id="attachments-title">Archivos del producto</h2>
+          <p class="attachments-product-title">{{ product.title }}</p>
+        </div>
+        <button type="button" class="close-button" aria-label="Cerrar archivos" (click)="closeAttachments()">×</button>
+      </div>
+
+      @if (facade.errorMessage(); as errorMessage) {
+        <div class="dialog-error" role="alert">{{ errorMessage }}</div>
+      }
+      @if (facade.successMessage(); as successMessage) {
+        <div class="notice notice--success" role="status">{{ successMessage }}</div>
+      }
+
+      <div class="upload-policy">
+        <strong>Almacenamiento protegido</strong>
+        <span>ZIP de código y documentos habituales · hasta 100 MB por archivo · descarga solo con sesión iniciada.</span>
+      </div>
+
+      <form class="upload-form" [formGroup]="uploadForm" (ngSubmit)="uploadSelectedFiles()" novalidate>
+        <div
+          class="dropzone"
+          [class.dropzone--active]="isDraggingFiles()"
+          (dragover)="handleFileDragOver($event)"
+          (dragleave)="handleFileDragLeave($event)"
+          (drop)="handleFileDrop($event)">
+          <svg class="dropzone__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 16V4m0 0L7 9m5-5 5 5M5 14v5h14v-5" />
+          </svg>
+          <strong>Arrastra tus archivos aquí</strong>
+          <span class="dropzone__hint">o <label class="dropzone__browse" for="product-files-input">selecciónalos desde tu equipo</label></span>
+          <input
+            id="product-files-input"
+            class="dropzone__input"
+            type="file"
+            multiple
+            accept=".zip,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.md,.odt,.ods,.odp"
+            [disabled]="isUploadingFiles()"
+            (change)="handleFileSelection($event)">
+          <small>ZIP, PDF, Word, Excel, PowerPoint y documentos · máximo 100 MB por archivo</small>
+        </div>
+        @if (selectedFiles().length > 0) {
+          <ul class="selected-files" aria-label="Archivos pendientes">
+            @for (file of selectedFiles(); track file.name + file.size) {
+              <li><span>{{ file.name }}</span><small>{{ formatFileSize(file.size) }}</small></li>
+            }
+          </ul>
+        }
+        <div class="upload-options">
+          <label class="form-field">
+            <span>Categoría</span>
+            <select formControlName="file_category_id">
+              <option [ngValue]="null">Sin categoría</option>
+              @for (category of facade.fileCategories(); track category.id) {
+                <option [ngValue]="category.id">{{ category.ref_name }}</option>
+              }
+            </select>
+          </label>
+          <label class="form-field">
+            <span>Versión (opcional)</span>
+            <input formControlName="version_label" placeholder="Ej. 1.0.0" maxlength="50">
+            @if (uploadForm.controls.version_label.hasError('maxlength') && uploadForm.controls.version_label.touched) {
+              <small class="field-error">La versión no puede superar 50 caracteres.</small>
+            }
+          </label>
+        </div>
+        <label class="form-field">
+          <span>Nota del archivo (opcional)</span>
+          <textarea formControlName="observations" rows="2" placeholder="Describe brevemente el archivo."></textarea>
+        </label>
+        <button class="primary-button upload-button" type="submit" [disabled]="selectedFiles().length === 0 || isUploadingFiles()">
+          @if (isUploadingFiles()) {
+            <span class="button-loader" aria-hidden="true"></span>
+            Cargando archivos...
+          } @else if (selectedFiles().length > 0) {
+            Subir {{ selectedFiles().length }} archivo{{ selectedFiles().length === 1 ? '' : 's' }}
+          } @else {
+            Selecciona archivos para subir
+          }
+        </button>
+      </form>
+
+      <section class="attachment-list" aria-labelledby="attachment-list-title">
+        <h3 id="attachment-list-title">Archivos asociados <span>{{ product.files.length }}</span></h3>
+        @if (product.files.length === 0) {
+          <p class="no-attachments">Todavía no hay archivos asociados a este producto.</p>
+        } @else {
+          <ul>
+            @for (file of product.files; track file.id) {
+              <li class="attachment-item">
+                <span class="file-icon" aria-hidden="true">{{ fileLabel(file) }}</span>
+                <span class="file-details">
+                  <strong>{{ file.file.original_name }}</strong>
+                  <small>{{ file.file.category || 'Sin categoría' }} · {{ formatFileSize(file.file.file_size) }}{{ file.file.version_label ? ' · v' + file.file.version_label : '' }}</small>
+                </span>
+                <button type="button" class="icon-button" [attr.aria-label]="'Descargar ' + file.file.original_name" [disabled]="facade.isUploading()" (click)="downloadFile(file)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg>
+                </button>
+                <button type="button" class="icon-button icon-button--delete" [attr.aria-label]="'Quitar ' + file.file.original_name" [disabled]="facade.isUploading()" (click)="requestDeleteFile(file)">×</button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      @if (deletingFile(); as file) {
+        <div class="attachment-confirm-backdrop">
+          <section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-file-title">
+            <span class="confirm-icon" aria-hidden="true">!</span>
+            <h2 id="delete-file-title">¿Quitar este archivo?</h2>
+            <p><strong>{{ file.file.original_name }}</strong> se eliminará del almacenamiento privado de este producto.</p>
+            <div class="editor-actions">
+              <button type="button" class="secondary-button" [disabled]="facade.isUploading()" (click)="cancelDeleteFile()">Cancelar</button>
+              <button type="button" class="danger-button" [disabled]="facade.isUploading()" (click)="confirmDeleteFile()">
+                {{ facade.isUploading() ? 'Eliminando...' : 'Sí, quitar' }}
+              </button>
+            </div>
+          </section>
+        </div>
+      }
+    </section>
+  </div>
+}
+
+@if (deletingProduct(); as product) {
+  <div class="modal-backdrop" (click)="cancelDelete()">
+    <section
+      class="confirm-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="delete-product-title"
+      (click)="$event.stopPropagation()"
+      (keydown.escape)="cancelDelete()">
+      <span class="confirm-icon" aria-hidden="true">!</span>
+      <h2 id="delete-product-title">¿Archivar este producto?</h2>
+      <p><strong>{{ product.title }}</strong> dejará de aparecer en el directorio. Sus archivos y datos permanecerán conservados.</p>
+      @if (facade.errorMessage(); as errorMessage) {
+        <div class="dialog-error" role="alert">{{ errorMessage }}</div>
+      }
+      <div class="editor-actions">
+        <button type="button" class="secondary-button" [disabled]="facade.isSaving()" (click)="cancelDelete()">Cancelar</button>
+        <button type="button" class="danger-button" [disabled]="facade.isSaving()" (click)="confirmDelete()">
+          {{ facade.isSaving() ? 'Archivando...' : 'Sí, archivar' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (authorProduct(); as product) {
+  <div class="modal-backdrop" (click)="closeAuthors()">
+    <section
+      class="attachments-dialog authors-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="authors-title"
+      (click)="$event.stopPropagation()"
+      (keydown.escape)="closeAuthors()">
+      <div class="editor-heading">
+        <div>
+          <span class="eyebrow"><span></span> EQUIPO DE CREACIÓN</span>
+          <h2 id="authors-title">Autores del producto</h2>
+          <p class="attachments-product-title">{{ product.title }}</p>
+        </div>
+        <button type="button" class="close-button" aria-label="Cerrar autores" (click)="closeAuthors()">×</button>
+      </div>
+
+      @if (facade.errorMessage(); as errorMessage) {
+        <div class="dialog-error" role="alert">{{ errorMessage }}</div>
+      }
+      @if (facade.successMessage(); as successMessage) {
+        <div class="notice notice--success" role="status">{{ successMessage }}</div>
+      }
+
+      <section class="attachment-list" aria-labelledby="assigned-authors-title">
+        <h3 id="assigned-authors-title">Autores asociados <span>{{ product.authors.length }}</span></h3>
+        @if (product.authors.length === 0) {
+          <p class="no-attachments">Aún no hay autores asociados a este producto.</p>
+        } @else {
+          <ul>
+            @for (author of product.authors; track author.id) {
+              <li class="attachment-item">
+                <span class="metric-card__icon author-avatar" aria-hidden="true">{{ authorInitial(authorName(author)) }}</span>
+                <span class="file-details"><strong>{{ authorName(author) }}</strong></span>
+                <button
+                  type="button"
+                  class="row-action row-action--delete"
+                  [disabled]="facade.isSaving()"
+                  [attr.aria-label]="'Quitar a ' + authorName(author)"
+                  (click)="removeAuthor(product, author)">
+                  Quitar
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="attachment-list" aria-labelledby="add-authors-title">
+        <h3 id="add-authors-title">Agregar autor</h3>
+        <label class="form-field">
+          <span>Busca por nombre</span>
+          <input
+            type="search"
+            maxlength="100"
+            placeholder="Escribe al menos 2 caracteres"
+            [value]="authorSearchTerm()"
+            [disabled]="facade.isSaving()"
+            (input)="handleAuthorSearch($event)">
+        </label>
+        @if (isSearchingAuthors()) {
+          <p class="field-hint" role="status">Buscando usuarios...</p>
+        } @else if (authorSearchTerm().length < 2) {
+          <p class="field-hint">Escribe al menos 2 caracteres para buscar usuarios registrados.</p>
+        } @else if (authorCandidates().length === 0 && !facade.errorMessage()) {
+          <p class="field-hint">No encontramos usuarios disponibles con ese nombre.</p>
+        } @else if (authorCandidates().length > 0) {
+          <ul>
+            @for (candidate of authorCandidates(); track candidate.id) {
+              <li class="attachment-item">
+                <span class="metric-card__icon author-avatar" aria-hidden="true">{{ authorInitial(candidate.name) }}</span>
+                <span class="file-details"><strong>{{ candidate.name }}</strong></span>
+                <button
+                  type="button"
+                  class="row-action"
+                  [disabled]="facade.isSaving()"
+                  [attr.aria-label]="'Agregar a ' + candidate.name"
+                  (click)="addAuthor(product, candidate)">
+                  Agregar
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </section>
+  </div>
+}

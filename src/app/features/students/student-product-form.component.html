@@ -1,0 +1,321 @@
+<section class="student-product-form">
+  <a class="back-link" routerLink="/estudiantes/productos"><span aria-hidden="true">←</span> Volver a mis creaciones</a>
+
+  <div class="form-heading">
+    <span class="student-eyebrow"><span></span> {{ isEditing() ? 'EDITAR PRODUCTO' : 'NUEVA CREACIÓN' }}</span>
+    <h1>{{ title() }}</h1>
+    <p>{{ description() }}</p>
+  </div>
+
+  @if (facade.errorMessage(); as error) {
+    <div class="student-form-alert" role="alert">{{ error }}</div>
+  }
+  @if (facade.successMessage(); as success) {
+    <div class="student-form-success" role="status">{{ success }}</div>
+  }
+
+  @if (!hasRouteProductId || isEditing()) {
+    <form [formGroup]="form" (ngSubmit)="saveProduct()" novalidate>
+      <section class="form-card" aria-labelledby="product-details-title">
+        <div class="form-card__heading">
+          <span class="form-card__number">01</span>
+          <div><h2 id="product-details-title">Información de tu producto</h2><p>Los campos con * son necesarios para guardar.</p></div>
+        </div>
+
+        <div class="form-grid">
+          <label class="form-field form-field--wide">
+            <span>Nombre del producto <b>*</b></span>
+            <input formControlName="title" maxlength="250" placeholder="Ej. Plataforma de aprendizaje" (input)="suggestSlug($event)">
+            @if (form.controls.title.hasError('required') && form.controls.title.touched) {
+              <small class="field-error">Escribe el nombre de tu producto.</small>
+            }
+          </label>
+
+          <label class="form-field">
+            <span>Tipo de producto <b>*</b></span>
+            <select formControlName="product_type_id">
+              <option value="">Selecciona un tipo</option>
+              @for (type of facade.formData()?.productTypes ?? []; track type.id) {
+                <option [value]="type.id">{{ type.ref_name }}</option>
+              }
+            </select>
+            @if (form.controls.product_type_id.hasError('required') && form.controls.product_type_id.touched) {
+              <small class="field-error">Selecciona el tipo de producto.</small>
+            }
+          </label>
+
+          <label class="form-field">
+            <span>Identificador</span>
+            <input formControlName="slug" maxlength="100" placeholder="nombre-del-producto" (input)="markSlugAsManuallyEdited()">
+            <small>Se usa para identificar tu producto dentro del repositorio.</small>
+            @if (form.controls.slug.hasError('pattern') && form.controls.slug.touched) {
+              <small class="field-error">Usa letras minúsculas, números y guiones.</small>
+            }
+          </label>
+
+          <label class="form-field form-field--wide">
+            <span>Descripción corta</span>
+            <textarea formControlName="abstract" rows="3" placeholder="¿Qué hace especial a tu creación?"></textarea>
+          </label>
+
+          <label class="form-field form-field--wide">
+            <span>Descripción completa</span>
+            <textarea formControlName="description" rows="5" placeholder="Cuéntanos cómo funciona, a quién está dirigida y cómo fue creada."></textarea>
+          </label>
+
+          <label class="form-field">
+            <span>Grupo de investigación <small>Opcional</small></span>
+            <select formControlName="research_group_id">
+              <option value="">Sin grupo asociado</option>
+              @for (group of facade.formData()?.researchGroups ?? []; track group.id) {
+                <option [value]="group.id">{{ group.name }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="form-field">
+            <span>Fecha de creación <small>Opcional</small></span>
+            <input type="date" formControlName="creation_date">
+          </label>
+
+          <label class="form-field">
+            <span>Fecha de publicación <small>Opcional</small></span>
+            <input type="date" formControlName="publication_date">
+          </label>
+
+          <label class="form-field">
+            <span>Repositorio de código <small>Opcional</small></span>
+            <input type="url" formControlName="repository_url" placeholder="https://github.com/usuario/proyecto">
+            @if (form.controls.repository_url.hasError('pattern') && form.controls.repository_url.touched) {
+              <small class="field-error">Ingresa una dirección web que empiece por http:// o https://.</small>
+            }
+          </label>
+        </div>
+      </section>
+
+      <section class="form-card" aria-labelledby="product-authors-title">
+        <div class="form-card__heading">
+          <span class="form-card__number">02</span>
+          <div>
+            <h2 id="product-authors-title">Autores y colaboradores</h2>
+            <p>Selecciona o busca personas con cuenta en el repositorio y asigna a cada una su rol respectivo.</p>
+          </div>
+        </div>
+
+        <div class="author-selector-bar">
+          <label class="form-field author-selector__person">
+            <span>Seleccionar persona o colaborador <b>*</b></span>
+            <select [value]="selectedCandidateId() ?? ''" (change)="selectCandidate($event)">
+              <option value="">-- Elige una persona registrada --</option>
+              @for (candidate of availableCandidates(); track candidate.id) {
+                <option [value]="candidate.id">{{ candidate.name }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="form-field author-selector__role">
+            <span>Rol en el producto <b>*</b></span>
+            <select [value]="selectedAuthorRoleId() ?? ''" (change)="selectAuthorRole($event)">
+              <option value="">Selecciona un rol</option>
+              @for (role of authorRoles(); track role.id) {
+                <option [value]="role.id">{{ role.ref_name }}</option>
+              }
+            </select>
+          </label>
+
+          <div class="author-selector__action">
+            <button
+              type="button"
+              class="author-add-btn"
+              [disabled]="!selectedCandidateId() || !selectedAuthorRoleId() || isSavingAuthor() || isSubmitting()"
+              (click)="addSelectedAuthor()">
+              @if (isSavingAuthor()) {
+                Guardando…
+              } @else {
+                ＋ Agregar autor
+              }
+            </button>
+          </div>
+        </div>
+
+        <div class="author-filter-row">
+          <label class="author-filter-input">
+            <span aria-hidden="true">⌕</span>
+            <input
+              type="search"
+              placeholder="¿No la encuentras? Filtra por nombre..."
+              [value]="authorSearchTerm()"
+              (input)="searchAuthors($event)">
+          </label>
+          @if (isSearchingAuthors()) {
+            <span class="author-search__hint">Buscando...</span>
+          }
+        </div>
+
+        @if (authorSearchTerm().trim().length >= 2 && availableCandidates().length > 0) {
+          <div class="author-candidates" aria-label="Personas encontradas">
+            @for (candidate of availableCandidates(); track candidate.id) {
+              <div class="author-candidate">
+                <span class="author-avatar" aria-hidden="true">{{ candidate.name.slice(0, 1).toUpperCase() }}</span>
+                <span class="author-candidate__name">{{ candidate.name }}</span>
+                <button
+                  class="author-add"
+                  type="button"
+                  [disabled]="selectedAuthorRoleId() === null || isSavingAuthor() || isSubmitting()"
+                  (click)="addAuthor(candidate)">
+                  {{ isEditing() ? 'Agregar con rol seleccionado' : 'Añadir a la lista' }} <span aria-hidden="true">＋</span>
+                </button>
+              </div>
+            }
+          </div>
+        } @else if (authorSearchTerm().trim().length >= 2 && availableCandidates().length === 0 && !isSearchingAuthors()) {
+          <p class="author-search__hint">No encontramos personas disponibles con ese nombre.</p>
+        }
+
+        <div class="author-list">
+          <h3>Personas asociadas a la creación</h3>
+
+          @if (!isEditing()) {
+            <div class="author-row author-row--primary">
+              <span class="author-avatar" aria-hidden="true">{{ (authFacade.user()?.name ?? 'T').slice(0, 1).toUpperCase() }}</span>
+              <span class="author-row__identity">
+                <strong>{{ authFacade.user()?.name ?? 'Tú' }}</strong>
+                <small>Autor principal · Registraste este producto</small>
+              </span>
+              <span class="author-role-badge">Autor</span>
+            </div>
+          }
+
+          @for (author of currentAuthors(); track author.id) {
+            <div class="author-row" [class.author-row--primary]="isPrimaryAuthor(author)">
+              <span class="author-avatar" aria-hidden="true">{{ authorName(author).slice(0, 1).toUpperCase() }}</span>
+              <span class="author-row__identity">
+                <strong>{{ authorName(author) }}</strong>
+                @if (isPrimaryAuthor(author)) {
+                  <small>Autor principal · Registró el producto</small>
+                } @else {
+                  <small>Colaborador registrado</small>
+                }
+              </span>
+
+              @if (isPrimaryAuthor(author)) {
+                <span class="author-role-badge">{{ authorRoleName(author.author_role_id ?? 0) }}</span>
+              } @else {
+                <label class="author-role-select">
+                  <span class="visually-hidden">Rol de {{ authorName(author) }}</span>
+                  <select
+                    [value]="author.author_role_id ?? ''"
+                    [disabled]="isUpdatingAuthor() === author.id || isSubmitting()"
+                    (change)="updateAuthorRole(author, $event)">
+                    @for (role of authorRoles(); track role.id) {
+                      <option [value]="role.id">{{ role.ref_name }}</option>
+                    }
+                  </select>
+                </label>
+                <button
+                  class="author-remove"
+                  type="button"
+                  [disabled]="isUpdatingAuthor() === author.id || isSubmitting()"
+                  [attr.aria-label]="'Quitar a ' + authorName(author)"
+                  (click)="removeAuthor(author)"
+                  title="Quitar autor">×</button>
+              }
+            </div>
+          }
+
+          @for (author of selectedAuthors(); track author.user.id) {
+            <div class="author-row">
+              <span class="author-avatar" aria-hidden="true">{{ author.user.name.slice(0, 1).toUpperCase() }}</span>
+              <span class="author-row__identity">
+                <strong>{{ author.user.name }}</strong>
+                <small>Se guardará al crear el producto</small>
+              </span>
+              <label class="author-role-select">
+                <span class="visually-hidden">Rol de {{ author.user.name }}</span>
+                <select
+                  [value]="author.authorRoleId"
+                  [disabled]="isSubmitting()"
+                  (change)="updateSelectedAuthorRole(author.user.id, $event)">
+                  @for (role of authorRoles(); track role.id) {
+                    <option [value]="role.id">{{ role.ref_name }}</option>
+                  }
+                </select>
+              </label>
+              <button
+                class="author-remove"
+                type="button"
+                [disabled]="isSubmitting()"
+                [attr.aria-label]="'Quitar a ' + author.user.name"
+                (click)="removeSelectedAuthor(author.user.id)"
+                title="Quitar autor">×</button>
+            </div>
+          }
+
+          @if (isEditing() && currentAuthors().length <= 1) {
+            <p class="author-empty-hint">Aún no hay coautores ni colaboradores asociados. Elige una persona arriba para agregarla.</p>
+          } @else if (!isEditing() && selectedAuthors().length === 0) {
+            <p class="author-empty-hint">Eres el único autor por ahora. Puedes añadir coautores o asesores seleccionándolos arriba.</p>
+          }
+        </div>
+      </section>
+
+      <section class="form-card form-card--files" aria-labelledby="product-files-title">
+        <div class="form-card__heading">
+          <span class="form-card__number">03</span>
+          <div><h2 id="product-files-title">Archivos y materiales</h2><p>Adjunta documentos o un ZIP. También puedes añadirlos más adelante.</p></div>
+        </div>
+
+        @if (attachedFiles().length > 0) {
+          <div class="attached-files">
+            <h3>Archivos guardados</h3>
+            @for (file of attachedFiles(); track file.id) {
+              <div class="file-row">
+                <span class="file-row__icon" aria-hidden="true">▤</span>
+                <span class="file-row__name"><strong>{{ file.file.original_name }}</strong><small>{{ file.file.file_size ? (file.file.file_size / 1048576 | number:'1.0-1') + ' MB' : 'Archivo' }}</small></span>
+                <button type="button" class="file-download" (click)="downloadFile(file)">Descargar</button>
+              </div>
+            }
+          </div>
+        }
+
+        <label class="upload-zone" [class.upload-zone--active]="isDraggingFiles()" (dragover)="handleFileDragOver($event)" (dragleave)="handleFileDragLeave($event)" (drop)="handleFileDrop($event)">
+          <input type="file" multiple accept=".zip,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.md,.odt,.ods,.odp" (change)="handleFileChange($event)">
+          <span class="upload-zone__icon" aria-hidden="true">↥</span>
+          <strong>Arrastra tus archivos aquí</strong>
+          <span>o <u>búscalos en tu equipo</u></span>
+          <small>PDF, documentos o ZIP · máximo 100 MB por archivo</small>
+        </label>
+
+        @if (fileError(); as error) {
+          <div class="file-error" role="alert">{{ error }}</div>
+        }
+
+        @if (selectedFiles().length > 0) {
+          <div class="selected-files">
+            @for (file of selectedFiles(); track file.name + file.size; let index = $index) {
+              <div class="file-row">
+                <span class="file-row__icon" aria-hidden="true">▤</span>
+                <span class="file-row__name"><strong>{{ file.name }}</strong><small>{{ fileSize(file) }}</small></span>
+                <button type="button" class="file-remove" (click)="removeFile(index)" [attr.aria-label]="'Quitar ' + file.name">×</button>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <div class="form-actions">
+        <span>Se guardará como <strong>borrador</strong>. Podrás completar los detalles después.</span>
+        <div>
+          <a class="cancel-button" routerLink="/estudiantes/productos">Cancelar</a>
+          <button class="save-button" type="submit" [disabled]="isSubmitting() || facade.isSaving() || facade.isUploading()">
+            @if (isSubmitting() || facade.isSaving() || facade.isUploading()) {
+              <span class="button-spinner" aria-hidden="true"></span> Guardando...
+            } @else {
+              {{ isEditing() ? 'Guardar cambios' : 'Guardar producto' }} <span aria-hidden="true">→</span>
+            }
+          </button>
+        </div>
+      </div>
+    </form>
+  }
+</section>
